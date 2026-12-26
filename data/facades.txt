@@ -46,11 +46,8 @@
 552 GG dl wb wb
 577 sG ss GG GG GG
 1227 GG ds ww bb
-1236 sG ss gg gg WW
 1238 yG s Wg Wg Wg
-1250 yG AA wwww
 1287 bG ss gg GG gg
-1317 yG AAA wwwwww bwbwb
 1368 yG sds bgb bgb bgb
 1384 yG sds bgb bgb bgb
 1393 sG s GG GG GG
@@ -349,3 +346,21 @@
 5328 sG sd mm mm
 5364 oG ss WWWW WWWW WWWW
 5400 pG ss mGm mGm mGm
+# Rúa de Quiroga Ballesteros
+1176 cG ssss WWWWWW WWWWWW
+1250 yG ss www www
+1317 yG sssssssss wwwwwwwww wwwwwwwww
+1222 yG ssss wwww wwww
+1313 wG ss MM MM MM
+1262 wG ss MM MM MM
+1292 kG ss mmm mmm mmm
+1269 kG ss mmm mmm mmm
+1236 GG s bgb bbb bbb
+1421 GG llll wwww wwww @12.5
+1400 cG ssss bgwb bgwb bgwb
+1491 sG ss gg gg gg
+1370 gG sad bbb bbb wWw
+1485 cG ss WbW WbW WbW
+1374 kG s mm bb bb
+1452 sG s bb bb bb
+1407 sG ss mwm mwm mwm

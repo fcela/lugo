@@ -77,6 +77,11 @@ export function collisionMask(d) {
 }
 // Distance from a street's centreline to its kerb on the left (s = -1) or right (s = 1).
 export const kerb = (r, s) => r.h ? r.h[s < 0 ? 0 : 1] : r.w / 2;
+// Places where a street for cars ends at a pedestrian street: there the paving of the pedestrian street runs on and the asphalt stops at its edge.
+export function mouths(d) {
+  const at = new Map(), key = (x, z) => x + ',' + z; for (const r of d.roads) { const car = isCar(r.k); if (!car && r.k !== 'pedestrian') continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]), n = at.get(k) || at.set(k, { x: r.p[i], z: r.p[i + 1], cars: 0, ends: 0, walk: [] }).get(k); if (!car) n.walk.push(r); else { n.cars++; if (i === 0 || i === r.p.length - 2) n.ends++; } } }
+  return [...at.values()].filter(n => n.cars === 1 && n.ends === 1 && n.walk.length).map(n => ({ x: n.x, z: n.z, walk: n.walk, r: Math.max(...n.walk.map(r => Math.max(...(r.e || [r.w / 2])))) + 3 }));
+}
 // Ground cover: R asphalt, G granite slabs, B grass, R+B concrete, G+B small setts, black bare ground.
 export function coverMap(d) {
   const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineJoin = c.lineCap = 'round';
@@ -93,5 +98,6 @@ export function coverMap(d) {
   for (const r of d.roads) if (r.e) sides(r, r.e, r.k === 'pedestrian' && sett(r) ? '#0ff' : '#0f0');
   for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service' && !(r.e && !soft(r))) stroke(r, r.w, soft(r) ? '#000' : sett(r) ? '#0ff' : '#0f0');
   for (const r of d.roads) if (r.h) sides(r, r.h, top(r)); else if (r.k === 'service') stroke(r, r.w, top(r));
+  for (const m of mouths(d)) { c.save(); c.beginPath(); c.arc((m.x - B.x0) * HALF, (m.z - B.z0) * HALF, m.r * HALF, 0, 7); c.clip(); c.lineCap = 'butt'; for (const r of m.walk) sides(r, r.e || [r.w / 2, r.w / 2], sett(r) ? '#0ff' : '#0f0'); c.restore(); }
   return c.canvas;
 }

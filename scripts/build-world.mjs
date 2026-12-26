@@ -111,6 +111,9 @@ for (const e of osm) {
     if (sacred) h = Math.max(h, Math.abs(area(o)) > 150 ? HGT.church : 5);
     if (e.id === 8010910) h = 12; if (e.id === 18129612) h = 9.6; if (e.id === 84660936) h = 8;
     if (t.name === 'Pazo Episcopal de Lugo') h = 8.6;
+    { // Mercado Municipal: the street wall stands 3.2 m behind an arcade, which landmarks.js models along the mapped front
+      const on = o.map(p => { const x = p[0] + 62.1, z = p[1] + 62.6, t = -.3128 * x - .9498 * z; return t > -.6 && t < 79.4 && Math.abs(.9498 * x - .3128 * z) < .5; });
+      if (on.filter(Boolean).length > 1 && !(t.building === 'roof')) { o.forEach((p, i) => { if (on[i]) o[i] = [p[0] - .9498 * 3.2, p[1] + .3128 * 3.2]; }); h = Math.min(...o.map(p => p[1])) < -130 ? 13 : 10.2; } }
     if (!h) h = HGT[t.building] || (Math.abs(area(o)) < 25 ? 3 : 7);
     const k = sacred ? 'c' : e.id === 18129612 ? 't' : /warehouse|industrial|garage|shed|supermarket/.test(t.building || '') ? 'w' : t.building === 'roof' ? 'r' : 'h';
     const b = { h: k === 'w' || h < 4 ? Math.max(h, 3) : h + .8, k, o, ins: ins.filter(i => inside(i[0], o)), id: e.id, mat: t['building:material'] };
