@@ -147,7 +147,7 @@ parts.forEach(p => emit({ ...p, k: 'h' }, [p.o, ...p.ins]));
 
 // ---- streets and ground cover
 const WID = { trunk: 11, trunk_link: 6, primary: 10, secondary: 9, tertiary: 7, tertiary_link: 5, residential: 6, living_street: 5, pedestrian: 5, service: 4, cycleway: 2.4, footway: 2, path: 1.6, track: 3, steps: 2.4 };
-const roads = [], areas = [];
+const roads = [], areas = [], CAR = /trunk|primary|secondary|tertiary|residential|living/;
 const near = p => p[0] > B.x0 - 60 && p[0] < B.x0 + B.size + 60 && p[1] > B.z0 - 60 && p[1] < B.z0 + B.size + 60;
 for (const e of osm) {
   const t = e.tags || {}; if (e.type !== 'way' || !e.geometry) continue; const g = line(e.geometry); if (!g.some(near)) continue;
@@ -156,7 +156,9 @@ for (const e of osm) {
     if (e.id === 27067688 || (+t.layer >= 1 && t.highway === 'footway')) continue;
     if (+t.layer < 0 || t.tunnel === 'yes') continue;
     const lanes = +t.lanes || 0;
-    roads.push({ k: t.highway, w: Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
+    const side = (k, s) => t[`${k}:${s}`] ?? t[`${k}:both`], PARK = { parallel: 2.1, diagonal: 4.4, perpendicular: 4.8 }, known = ['left', 'right'].some(s => side('parking', s)), foot = s => t.sidewalk ? (t.sidewalk === 'both' || t.sidewalk === s || t.sidewalk === 'separate' ? 1 : 0) : side('sidewalk', s) === 'no' ? 0 : 1;
+    // pk: width of the parking strip on the left and right of the way's direction; f: whether each side has a pavement
+    roads.push({ ...(CAR.test(t.highway) ? { pk: ['left', 'right'].map(s => PARK[side('parking', s)] || 0), f: ['left', 'right'].map(foot) } : {}), k: t.highway, w: known && lanes ? Math.max(3.6, lanes * 3.1) : Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
   } else if (closed) {
     const k = t.highway ? 'pave' : t.natural === 'water' || t.amenity === 'fountain' ? 'water' : /wood|scrub/.test(t.natural) || t.landuse === 'forest' ? 'wood' : /grass|meadow|orchard|farmland|greenfield/.test(t.landuse) || /park|garden|dog_park/.test(t.leisure) ? 'grass' : t.leisure === 'pitch' || t.leisure === 'playground' ? 'pitch' : null;
     if (k && !t.building) areas.push({ k, p: flat(open(g)) });
@@ -166,6 +168,13 @@ for (const e of osm2) if (e.type === 'way' && (e.tags.place === 'square' || e.ta
 const trees = osm.filter(e => e.type === 'node' && e.tags?.natural === 'tree').map(e => [...pt(e), 0]);
 const footprints = new Map(); buildings.forEach(b => { const o = []; for (let i = 0; i < b.r[0].length; i += 2) o.push([b.r[0][i], b.r[0][i + 1]]); const k = key(...centroid(o)); footprints.has(k) ? footprints.get(k).push(o) : footprints.set(k, [o]); });
 const built = p => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of footprints.get(((p[0] >> 5) + i) + ',' + ((p[1] >> 5) + j)) || []) if (inside(p, o)) return true; return false; };
+// Carriageway (h) and outer edge of the pavement (e) on each side in metres from the centreline, limited by the measured distance to the buildings.
+for (const r of roads) if (r.pk) {
+  const gaps = [[], []]; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < 1) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L; for (let m = Math.min(3, L / 2); m < L; m += 6) [-1, 1].forEach((s, k) => { let g = 1; while (g < 20 && !built([ax + dx * m - dz * g * s, az + dz * m + dx * g * s])) g += .4; gaps[k].push(g); }); }
+  const q = (a, f) => a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 20;
+  r.h = [0, 1].map(k => r1(Math.max(1.5, Math.min(r.w / 2 + r.pk[k], q(gaps[k], .25) - (r.f[k] ? 1.3 : .3))))); r.e = [0, 1].map(k => { const g = q(gaps[k], .7); return r1(!r.f[k] ? r.h[k] : g < r.h[k] + 6.5 ? g + .8 : r.h[k] + 2.3); });
+  r.pk = r.pk.map((v, k) => v && r.h[k] > v + 1.3 ? v : 0); delete r.f;
+}
 for (const a of areas.filter(a => a.k === 'wood')) {
   const o = []; for (let i = 0; i < a.p.length; i += 2) o.push([a.p[i], a.p[i + 1]]);
   const xs = o.map(p => p[0]), zs = o.map(p => p[1]);
