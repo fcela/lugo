@@ -5,7 +5,7 @@ export class Ride {
   constructor(w) { this.w = w; this.v = 0; this.hop = 0; this.vy = 0; this.lean = 0; this.steer = 0; this.dist = 0; this.pedal = 0; this.slope = 0; this.place(0, 0, 0); }
   place(x, z, dir, onWall = false) { this.x = x; this.z = z; this.dir = dir; this.y = onWall ? this.w.wallTop(x, z) : this.w.terrain(x, z); this.v = 0; this.hop = this.vy = 0; }
   free(dir, len) { // probes the front wheel and handlebar width
-    const s = Math.sin(dir), c = Math.cos(dir); if (this.w.cars && !this.onWall) for (const k of this.w.cars) { const dx = this.x + s * (len + .5) - k.x, dz = this.z + c * (len + .5) - k.z; if (Math.abs(dx) < 4 && Math.abs(dz) < 4 && Math.abs(dx * k.dx + dz * k.dz) < 2.2 && Math.abs(-dx * k.dz + dz * k.dx) < .95) return false; }
+    const s = Math.sin(dir), c = Math.cos(dir); if (this.w.cars && !this.onWall) for (const k of this.w.cars) { const dx = this.x + s * (len + .5) - k.x, dz = this.z + c * (len + .5) - k.z; if (Math.abs(dx) < 7 && Math.abs(dz) < 7 && Math.abs(dx * k.dx + dz * k.dz) < k.half + .15 && Math.abs(-dx * k.dz + dz * k.dx) < .95 + (k.kind === 'bus' ? .4 : 0)) return false; }
     for (const [f, o] of [[len + .65, 0], [len + .35, .3], [len + .35, -.3]]) if (this.w.surface(this.x + s * f + c * o, this.z + c * f - s * o, this.y) === null) return false;
     return this.w.surface(this.x + s * len, this.z + c * len, this.y);
   }

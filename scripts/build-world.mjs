@@ -158,6 +158,7 @@ for (const e of osm) {
   if (t.highway && !(closed && t.area === 'yes')) {
     if (e.id === 27067688 || (+t.layer >= 1 && t.highway === 'footway')) continue;
     if (+t.layer < 0 || t.tunnel === 'yes') continue;
+    if (t.name === 'Rúa Dinán' && (t['parking:both'] || t['parking:right'])) { delete t['parking:both']; t['parking:right'] = 'diagonal'; t['parking:left'] = 'no_parking'; } // seen in 2025 street photos
     const lanes = +t.lanes || 0;
     const side = (k, s) => t[`${k}:${s}`] ?? t[`${k}:both`], PARK = { parallel: 2.1, diagonal: 4.4, perpendicular: 4.8 }, known = ['left', 'right'].some(s => side('parking', s)), foot = s => t.sidewalk ? (t.sidewalk === 'both' || t.sidewalk === s ? 1 : 0) : side('sidewalk', s) === 'no' ? 0 : 1;
     // pk: width of the parking strip on the left and right of the way's direction; f: whether each side has a pavement

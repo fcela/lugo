@@ -6,6 +6,8 @@ import { tex } from './assets.js';
 const B = (a, b, c, x, y, z) => new THREE.BoxGeometry(a, b, c).translate(x, y, z), C = (a, b, h, x, y, z, n = 10) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), GREY = '#8b9092', BLACK = '#1d2022';
 const face = (w, h, draw) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); draw(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: .5, alphaTest: .5, side: THREE.DoubleSide }); };
 const poly = (x, n, r, a, cx, cy) => { x.beginPath(); for (let i = 0; i < n; i++) x.lineTo(cx + Math.cos(a + i / n * 6.2832) * r, cy + Math.sin(a + i / n * 6.2832) * r); x.closePath(); x.fill(); };
+// Colour (0 red, 1 amber, 2 green) shown by the lights that face mostly north-south and by those that face mostly east-west.
+export const lights = t => { const s = t / 1000 % 40; return [s < 15 ? 2 : s < 18 ? 1 : 0, s < 20 ? 0 : s < 35 ? 2 : s < 38 ? 1 : 0]; };
 export function furniture(scene, w, d) {
   const S = d.furniture, std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .2 }), free = l => l.filter(p => !w.building(p[0], p[1]) && !w.wallSolid(p[0], p[1])), at = l => free(l).map(([x, z, r = 0]) => [x, w.terrain(x, z), z, r, 1]), put = (g, l, D = 160, m = std, sh = true) => l.length && nearInstances(scene, g, m, l, 96, D, sh);
   // ---- traffic lights: a post at the kerb, and on wider streets an arm that holds a second head over the lanes. Local z points at the drivers.
@@ -13,7 +15,7 @@ export function furniture(scene, w, d) {
   const signals = at(S.signals), wide = signals.filter((_, i) => free(S.signals)[i][3]), thin = signals.filter((_, i) => !free(S.signals)[i][3]); put(merged(post), thin, 260); put(merged(arm), wide, 260);
   const lamp = (y, x = 0, z = .3) => new THREE.CircleGeometry(.085, 16).translate(x, y, z), glow = c => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.6) }), red = glow('#ff2a1c'), amber = glow('#ffab1c'), green = glow('#2dff8c'), phase = [[], []];
   for (const [list, g] of [[thin, y => lamp(y)], [wide, y => { const a = lamp(y, 0, .32), b = lamp(y + 2.6, -3.4); return merged([[a, '#fff'], [b, '#fff']]); }]]) [0, 1].forEach(k => { const l = list.filter(p => (Math.abs(Math.sin(p[3])) > .7 ? 1 : 0) === k); [[red, 3.02], [amber, 2.75], [green, 2.48]].forEach(([m, y], c) => { const n = new THREE.Group(); scene.add(n); if (l.length) nearInstances(n, g(y), m, l, 96, 260, false); phase[k].push([c, n]); }); });
-  let shown = -1; const update = t => { const s = t / 1000 % 36, k = s < 15 ? 0 : s < 18 ? 1 : s < 33 ? 2 : 3; if (k === shown) return; shown = k; const on = [[2, 1, 0, 0][k], [0, 0, 2, 1][k]]; phase.forEach((p, i) => p.forEach(([c, n]) => { n.visible = c === on[i]; })); }; update(0);
+  let shown = -1; const update = t => { const on = lights(t), k = on[0] * 3 + on[1]; if (k === shown) return; shown = k; phase.forEach((p, i) => p.forEach(([c, n]) => { n.visible = c === on[i]; })); }; update(0);
   // ---- signs
   const pole = merged([[C(.03, .03, 2.5, 0, 1.25, 0, 8), GREY]]), plate = (a, b, y) => new THREE.PlaneGeometry(a, b).translate(0, y, .04);
   const stop = at(S.stop), give = at(S.give), bus = at(S.bus); put(pole, [...stop, ...give, ...bus], 120);

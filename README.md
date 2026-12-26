@@ -26,7 +26,7 @@ A browser ride through the old town of Lugo, Spain, with the full Roman wall and
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
 - `src/furniture.js`: traffic lights, signs, bus stops, bins, cycle stands, hedges, walls and fences. Their map data is `data/raw/osm4.json`, fetched with the query in `data/street.overpassql`.
 - `src/names.js`: shop names and street name plates. `src/quality.js`: the graphics levels (`G` in the game, or `?q=fast`).
-- `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/shot.mjs`: screenshots.
+- `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/traffic.mjs`: vehicles stay on the street, keep moving and stop at red lights. `test/shot.mjs`: screenshots.
 
 ## Deliveries
 The bike carries 2 crates and the hand truck 5. `C` changes vehicle, `F` loads at the market and unloads at a restaurant. Three restaurants have an open order at any time. The 16 restaurants are listed in `MAIN` in `src/deliveries.js`; their names and positions come from OpenStreetMap. The orders are invented.
