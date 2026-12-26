@@ -174,6 +174,8 @@ for (const a of areas.filter(a => a.k === 'wood')) {
 const nodes = f => [...osm, ...osm2].filter(e => e.type === 'node' && f(e.tags || {})).map(pt).filter(cx).map(p => p.map(r1));
 const shops = osm2.filter(e => e.type === 'node' && (e.tags.shop || /cafe|bar|restaurant|pharmacy|bank/.test(e.tags.amenity || ''))).map(e => [...pt(e).map(r1), e.tags.amenity === 'pharmacy' ? 1 : /cafe|bar|restaurant/.test(e.tags.amenity || '') ? 2 : 0]).filter(cx);
 
+const restaurants = [...new Map([...osm, ...osm2].filter(e => e.tags?.amenity === 'restaurant' && e.tags.name && (e.type === 'node' || e.geometry)).map(e => [e.tags.name, { name: e.tags.name, p: e.type === 'node' ? pt(e) : centroid(open(line(e.geometry))) }])).values()].filter(e => cx(e.p)).map(e => ({ name: e.name, x: r1(e.p[0]), z: r1(e.p[1]) }));
+
 // ---- monuments and street furniture at their mapped positions
 const props = [];
 for (const e of osm) {
@@ -197,7 +199,7 @@ for (const e of osm2) if (/^Praza (do Campo|de Santa María|da Soidade)$/.test(e
 const mz = roads.filter(r => r.n === 'Praza Maior'); if (mz.length) { const q = mz.flatMap(r => r.p); let x = 0, z = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; z += q[i + 1]; } places.push({ name: 'Praza Maior', p: [x / q.length * 2, z / q.length * 2], d: 30 }); }
 const finds = places.filter(p => cx(p.p) && p.p[1] < 1060 && !seen.has(p.name) && seen.add(p.name)).map(p => ({ name: p.name, x: r1(p.p[0]), z: r1(p.p[1]), d: r1(p.d) }));
 
-const world = { bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, props, finds };
+const world = { bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, restaurants, props, finds };
 fs.writeFileSync(new URL('../public/world.json', import.meta.url), JSON.stringify(world));
 console.log({ buildings: buildings.length, clipped, roofs, roads: roads.length, areas: areas.length, trees: world.trees.length, wallPolys: wallPolys.length, crossings: world.crossings.length, lamps: world.lamps.length, benches: world.benches.length, props: props.length, shops: shops.length, MB: (fs.statSync(new URL('../public/world.json', import.meta.url)).size / 1e6).toFixed(2) });
 console.log(gates.map(g => `${g.name} ${g.x},${g.z} depth ${g.d}`).join('\n')); console.log(finds.map(f => `${f.name} ${f.x},${f.z}`).join('\n')); console.log(ramps.map(r => r.steps + ' ' + r.p.join(',')).join('\n'));

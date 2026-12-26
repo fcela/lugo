@@ -1,0 +1,351 @@
+# id wall[base] ground upper...   Read from photographs; codes are explained in README.md
+# Praza Maior
+76 wG @18.5 wwwwwww bkbkbkb
+77 sG ss gg gg gg
+78 cG s BW BW mm
+87 GG sds www bbb GGG GGG
+71 wG ss bbb bbb
+88 GG AA bb bb
+6664 wG wwwwwwwwww wwwwwwwwww
+6723 GG s bb gg
+6752 GG dsds wwww bbbb
+6753 GG sdss wwww wwww GGG GGG
+6760 nG ss gww gww gww
+6761 wG ss GG GG GG
+6781 sG ss GG GG GG
+6795 GG ss bb gb gb
+6796 wG ada ww
+6799 wG rr BBB BBB GG
+6801 GG s bb bb
+6812 GG sd bb bb gb
+6817 GG sdss bbbb bbgb
+6833 wG ss BB BB BB
+6836 gG wdw aba
+6849 gG wwdww aabaa
+6516 DD s
+6843 GG s bb bb wG
+6862 nG dl bb bb ww
+6874 GG AA bb bb
+7275 GG sss bbb bbb
+7292 GG ss bb bb
+# Inside the walls and beside them
+59 cG drs ww ww
+64 wG s ww ww
+83 nG sl bb bb
+112 GG sl ww ww
+134 yG dd ww bb
+154 yG dsd bbb
+166 cG dl b g
+176 GG s ww ww gg
+236 nG ss mm mm mm GG
+431 oG ds bb bb
+437 GG dd bb bb
+444 GG ss bb bb bb
+498 GG dsd bbb bbb
+530 sG ss GG GG
+552 GG dl wb wb
+577 sG ss GG GG GG
+1227 GG ds ww bb
+1236 sG ss gg gg WW
+1238 yG s Wg Wg Wg
+1250 yG AA wwww
+1287 bG ss gg GG gg
+1317 yG AAA wwwwww bwbwb
+1368 yG sds bgb bgb bgb
+1384 yG sds bgb bgb bgb
+1393 sG s GG GG GG
+1638 cG sl W W W
+1662 GG ddl aaa bbb wgw
+1676 bG dsd bbb bbb
+1699 GG s bb ww
+1713 wG sdl bbb www
+1723 cG dl bb ww
+1787 oG dss ww BB
+1788 wG rs WW WW GG
+1796 BG wwwww wwwww
+1803 wG s WW WW
+2181 rG ss www www www
+2621 sG lll WWW WWW
+2622 sG rr GG GG GG
+2628 cG ss bgb bgb ggg
+2641 sG ss GG GG
+2671 sG rl mmm bWb
+2681 gG ds ww bb
+2702 sG sss www www www
+2719 wG ss ww gg
+2765 gG sd bb bb
+2792 gG s bb bb
+2807 wG ss www ggg
+2818 wG s bbb ggg
+2826 wG ss bb gg
+2856 yG s bb bb
+2858 sG s WW WW WW
+3199 pG ss WB WB WB
+3210 yW s GG GG GG
+3231 yG s mm mm
+3252 yG d GG GG
+3263 oG wwwww wwwww
+3307 wG sss GGG GGG
+3415 GG ds wg wg GG
+3416 DG ss GG gg gg
+3436 nG ss WWW MWW WWW
+3443 wG d b b
+3469 wG l d
+# Next to Praza Maior
+6704 gG rd ww ww
+6749 cG rs ww ww
+6751 wG dds wwg wwg wwb
+6777 wG dd www www bbb
+6802 cG s mm mm mm
+6806 GG ds bb bb
+6822 nG ss bb gb
+6837 cG s BW BW GG
+6860 GG s bb bb
+6875 wG ss BBB BBB BBB
+7151 cG dl b g g
+7220 GG s ww ww gg
+7251 cG ss bbb bbb www
+7660 cG sl WW WW WW
+7664 cG l W W W
+7874 cG s BB mm mm
+# Outside the walls
+2 sG @22 ssss WWWWW WWGWW
+15 oB @19 s mM mM mM
+17 rW @8 rs mmm
+18 wG l MMM
+22 gG @19 wwww WWWWW WWWWW
+24 cG @19 ss WW WW
+25 cG @25 dssl WWWW WWWW
+32 cG @13 www WWW
+33 TG @10 l m
+34 yG @16 www WWW WWW
+37 sG @19 sss WWWWW WWWWW
+38 yG @16 ll Wg Wg Wg
+39 wG @13 ss GGG GGG
+40 rG @19 ss GMG GMG
+41 rG @19 ss WGGW WGGW
+42 wG @19 ss GWG GWG
+43 rG @22 rr W W
+45 nG r W
+47 nG @16 ss WW WW
+48 nG l l
+942 sG ss WW WW WW
+2064 wG ds GG GG gg
+2065 sG s gg bb
+2082 wG ds bb GG WW
+2090 yG dr bb
+2092 wG sds WWWW WWWW
+2101 nG s mM mM mM
+2103 bG s GG GG
+2112 nG ss mm mm mm
+2115 nG ss m M m M
+2128 rG ss MWM MWM MWM
+2162 rG s mm mm mm
+2180 rG wwww wwww
+2193 wG ss mm mm
+2238 rG ss WG WG WG
+2240 nB sss GGW GGW GGW
+2242 cW sds MM MM MM
+2271 sG r mm mm
+2272 nB sss WWW WWW WWW
+2277 BG s MM MM
+2289 TG ss GGWW GGWW GGGG
+2293 TG ss GGWW GGWW GGGG
+2298 wB s GG GG
+2312 sG ss MGM MGM
+2319 BG rs wg wg
+2320 yG ss GW GW
+2324 cG ss GG GG GG
+2325 sB ss GGW GGW GGW
+2336 wG ss Gg Gg
+2359 cG ss BWB BWB BWB
+2370 wG s WG WG
+2375 oG r mm mm
+2378 nG s WW WW WW
+2379 rG sss WBW WBW WBW
+2381 sG s WW WW
+2390 gG rs MM MM MM
+2405 sG ss MM MM
+2418 nT s mM mM mM
+2426 oG ss mWm mWm
+2435 wG dl ww ww
+2481 sG rd GB GB
+2513 rG ss mm mm mm
+2517 sG ss WWW WWW
+2518 nG ss GGG GGG GGG
+2532 sG ss WWW WWW
+2539 sG ss WWW WWW
+2545 rW ss mmm mmm
+2559 oG ss GG GG
+2560 sG ds WB WB
+2578 GG ss wgb wgb
+2589 sG ss Gm Gm
+2599 wG ds bb bb bb
+2606 sG lw WW WW
+2615 cT ss WWW WWW WWW
+2618 wG dd bb
+2626 sG s mW mW
+2636 sG rr MM MM
+2692 gG r mm mm
+2838 sG ss ww ww
+2869 kG ss www www
+2871 rG ss mWW mWW mWW
+2917 gG ss GGG GGG
+2919 gG ds BBB BBB
+2925 cG ss MM MM
+2938 sG ss GG GG
+2941 bG ss bb bb
+2951 rG dl ww ww
+2968 cG ss MM MM
+2977 cG ss GG GG
+2980 rG ss GG GG
+2984 oG s bb bb
+3005 wG ss ggb ggb ggb
+3024 wG ss bb bb bb
+3070 sG ss Gb Gg
+3083 cG ss wwg wwg
+3086 sG ss Gm Gm Gm
+3093 sG ss GWG GWG WWW
+3104 oG ss Gm Gm
+3106 kG ss BB BB BB
+3125 nG sss WGW WGW WGW
+3163 sG ss WB WB WB
+3189 sG ss GW GG
+3205 cG ss WW WW
+3207 pG ss WM WM WM
+3220 kG dl mm mm
+3246 yG ss ww bb
+3302 oG ss WGW WGW WGW
+3306 kG sds mm mm
+3319 sB ss MM MM MM
+3321 DG ss MMM MMM
+3323 sG ss MM MM MM
+3346 wG ss WBW WBW
+3347 wG ss GW GW GW
+3352 yG ss GW GW GW
+3359 GG ll gg
+3513 nG ss W W
+3523 bG ll ww
+3526 nG ss mW mW mW
+3528 GG dsd bb bb
+3555 sG ss WWG WWG WWG
+3559 sG ss WWW WWW WWW
+3562 pG ss WMW WMW WMW
+3589 sG ss GM GM GM
+3725 wG wwdw wwww wwww
+3757 rG ss MM MM
+3789 sG ds ww ww
+3801 sG ss GGG MMM GGG
+3806 yG ss mm mm mm
+3815 yG ss MG MG MM
+3859 sG ss Ww Gw
+3926 sG ss Gm Gm Gm
+3931 sB ss MM MM MM
+3933 pG ss mW mW mW
+3936 sG ss WWW WWW WWW
+3944 pG ss mW mW mW
+3955 sG ss mG mG mG
+3963 rG ds ggb ggb
+3964 pG ss mW mW mW
+3967 bG ss bb bb bb
+3970 yG ss GG GG GG
+3971 kG ss WG WG WG
+3978 sG ss WWW WWW
+3986 kG ss WWW WWW
+4001 nG ss GW GW GW
+4028 nT ss GG GG GG
+4041 wG ss mm mm mm
+4047 cT ds bb bb bb
+4050 oG ss MM MM
+4064 sG ss WMWW WMWW WMWW
+4092 sG ss GMG GMG GMG
+4121 yG ss mW mW
+4122 wG rs GG GG GG
+4132 sG ds wbw wbw
+4136 yG ss WB WB WB
+4190 sr rd GM GM
+4201 gG rd WG WG
+4208 wG ss GG GG
+4223 sG ss GG GG GG
+4248 gG rs mm mm
+4268 oG ss MWM MWM MWM
+4277 sG ss WWW WWW WWW
+4286 gG ss GGG GGG GGG
+4287 wG ss mm mm mm
+4292 yG ss GM GM GM
+4295 nT ss GG GG GG
+4297 wG ss WWB WWB WWB
+4300 sG ss WWW WWW WWW
+4355 nG @22 sss WWGG WWGG
+4357 yG ss Gm Gm bG
+4358 nG ss MG MG MG
+4365 nG ss mm mm mm
+4427 rG ds bb bb bb
+4433 sG ss WWWG WWWG
+4450 sG ss GG GG GG
+4481 sG ds bb ww
+4487 rG ds bb bb bb
+4491 pG @16 ss WGWG WGWG
+4523 rG ss mm mm mm
+4553 wG dw ww
+4571 oG @19 ss WGW WGW
+4582 sG ll WW WW
+4736 yG d W
+6540 gG @16 ss mMm mMm
+7544 sG ss WW WW WW
+7718 sG ss ww ww
+2099 sG ss GGG GGG GGG
+2383 nG ss mm mm mm
+2731 sG ds GG GG
+2806 cG s mm mm
+3075 yG ddd bbbbb bbbbb
+3442 wR d l
+3449 cG ss Mm Mm Mm
+3776 gG rs mm mm
+4184 cG ss WG WG WG
+4228 gG ss mm mm mm
+4254 wG ss WMW WMW
+4627 SG l l
+4640 oG s G G G
+4643 rG ds ww ww
+4668 yG ss WW WW WW
+4716 cG @16 rs WMW WMW
+4723 nB ss GG GG
+4725 sG ss Gb Gb Gb
+4726 gG ss WG WG WG
+4727 sG rs mWm mWm
+4753 sG ss bwb bwb bwb
+4761 WD ss W W W
+4767 wG ll WW WW
+4771 gG ss GGG GGG GGG
+4772 wG ss WGW WGW WGW
+4775 nG ss MWW MWW MWW
+4776 wG ss GG GG GG
+4781 yG dd WWW WWW WWW
+4808 wG ss ww ww
+4812 rG ss ww ww
+4834 sG ds www www
+4857 kG ss mm mm
+4871 rG ddl www www
+4874 kG ds ww ww
+4885 yG ss BBB BBB BBB
+4889 sG ss WWW WWW WWW
+4910 sG rs mm mm
+4912 sG ss GG GG
+4925 sG ss G m m
+4927 sG rs mm mm
+4935 wG ss WWM WWM
+4941 GG ds gg gg gg
+4948 GG ds ww gw
+4969 wS d b b
+4970 nG ss GG GG
+4987 sG ss Gm Gm
+5004 wG ss GMG GMG GMG
+5011 sG ss WGW WGW
+5014 sG ss mWGW mWGW mWGW
+5044 gG ss mm mm
+5051 sG ss GW GW
+5302 oG ss GG GG
+5328 sG sd mm mm
+5364 oG ss WWWW WWWW WWWW
+5400 pG ss mGm mGm mGm

@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeMaterials } from './textures.js';
 import { tex, gain, size, mean, surface, models } from './assets.js';
 import { Facade, KIND } from './facade.js';
+import facadeText from '../data/facades.txt?raw';
 import { carGeometry } from './car.js';
 import { dressing, tintLeaf } from './dressing.js';
 import { landmarks } from './landmarks.js';
@@ -74,13 +75,21 @@ function terrain(scene, w, d) {
   const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; scene.add(mesh); return cover.image;
 }
 
-function buildings(bt, w, d, fc) {
+// data/facades.txt describes real buildings: wall letter, then one string of openings per floor, ground floor first (see README).
+export const WALLS = { G: ['ashlar', '#ffffff'], R: ['rubble', '#ffffff'], w: ['plaster', '#f4f1ea'], c: ['plaster', '#eadcbc'], y: ['plaster', '#e2bd6a'], o: ['plaster', '#d08a4e'], r: ['plaster', '#a8503f'], p: ['plaster', '#dcae9c'], g: ['plaster', '#a9c2a8'], b: ['plaster', '#9db4c6'], s: ['plaster', '#b9b9b6'], k: ['plaster', '#8a6a50'], n: ['plaster', '#d3c3a4'], B: ['brick', '#ffffff'], T: ['brick', '#e8c9a0'], W: ['ware', '#ffffff'], S: ['slate', '#ffffff'], D: ['ware', '#6b7076'] };
+const CODE = { w: 'win', b: 'door', g: 'gal', k: 'wgal', G: 'strip', a: 'arch', W: 'pwin', B: 'pbal', m: 'mwin', M: 'mbal', s: 'shop', d: 'hdoor', r: 'garage', l: 'grille', A: 'arc' }, SILL = { win: .62, door: .16, gal: 0, wgal: 0, strip: .72, arch: .22, pwin: .95, pbal: .12, mwin: .92, mbal: .1 };
+export function parseFacades(t) { const m = new Map(); for (const l of t.split('\n')) { const p = l.replace(/#.*/, '').trim().split(/\s+/), h = p.find(q => q[0] === '@'); if (p.length >= 3) m.set(+p[0], { wall: p[1][0], base: p[1][1], h: h ? +h.slice(1) : 0, rows: p.slice(2).filter(q => q !== h) }); } return m; }
+function buildings(bt, w, d, fc, specs) {
+  let index = -1;
+  // A building without a photograph borrows the description of one of its nearest described neighbours of similar height.
+  const known = [...specs].map(([i, s]) => { const b = d.buildings[i]; return b && { s, x: b.r[0][0], z: b.r[0][1], h: s.h || b.h, old: w.insideWall(b.r[0][0], b.r[0][1]) }; }).filter(k => k && !/[AS]/.test(k.s.wall + k.s.rows.join('')) && k.s.wall !== 'g');
+  const borrow = (b, i) => { if (b.k === 'c' || b.k === 'w' || b.k === 't' || b.k === 'r' || b.h < 5) return; const [x, z] = b.r[0], old = w.insideWall(x, z), rnd = n => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); }; const near = known.filter(k => k.old === old).map(k => [Math.hypot(k.x - x, k.z - z) + Math.abs(k.h - b.h) * 22 + rnd(k.x) * 60, k.s]).sort((p, q) => p[0] - q[0]).slice(0, 9); return near[rnd(1) * near.length | 0]?.[1]; };
   const shopGrid = new Map(); for (const s of d.shops) { const k = (s[0] >> 4) + ',' + (s[1] >> 4); (shopGrid.get(k) || shopGrid.set(k, []).get(k)).push(s); }
   const shopNear = (x, z, r) => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of shopGrid.get(((x >> 4) + i) + ',' + ((z >> 4) + j)) || []) if (Math.hypot(s[0] - x, s[1] - z) < r) return true; };
   for (const b of d.buildings) {
-    const o = b.r[0], hs = []; for (let i = 0; i < o.length; i += 2) hs.push(w.terrain(o[i], o[i + 1]));
-    const lo = Math.min(...hs), hi = Math.max(...hs), mean = hs.reduce((a, c) => a + c, 0) / hs.length, top = Math.max(mean + b.h, hi + 2.4), old = w.insideWall(o[0], o[1]);
-    if (b.market) continue; // modelled in landmarks.js
+    index++; const o = b.r[0], hs = [], spec = specs.get(index) || borrow(b, index); for (let i = 0; i < o.length; i += 2) hs.push(w.terrain(o[i], o[i + 1]));
+    const lo = Math.min(...hs), hi = Math.max(...hs), mean = hs.reduce((a, c) => a + c, 0) / hs.length, top = Math.max(mean + (specs.get(index)?.h || b.h), hi + 2.4), old = w.insideWall(o[0], o[1]);
+    if (b.market || b.cat) continue; // modelled in landmarks.js
     if (b.k === 'r') { bt.cap('flat', b.r, () => top, WHITE); continue; }
     let style, tint = WHITE; const r = R();
     if (b.k === 'c' || b.k === 't') style = 'ashlar'; else if (b.k === 'w' && !old) { style = 'ware'; tint = pick(NEW); }
@@ -96,6 +105,14 @@ function buildings(bt, w, d, fc) {
       if (party || L < 1.7) { const m = style === 'ashlar' ? 'ashlar' : style === 'stone' ? 'rubble' : old ? 'plaster' : 'blank', u = { ashlar: 4, blank: 6 }[m] || 1, k = m === 'plaster' ? tint.map(v => v * .8) : tint, clad = L > 1.7 && r2 < .45 && top - gTop > 2.5; bt.wall(m, ax, az, bx, bz, ya, yb, clad ? gTop : top, clad ? gTop : top, 0, L / u, 0, (top - ya) / u, k, .8); if (clad) bt.wall('slate', ax, az, bx, bz, gTop, gTop, top, top, 0, L / 5, 0, (top - gTop) / 5, WHITE); continue; }
       const nx = (bz - az) / L, nz = -(bx - ax) / L, rot = Math.atan2(nx, nz), base = { stone: 'rubble', render: 'plaster', gallery: 'plaster', modern: 'blank', brick: 'brick', ashlar: 'ashlar', ware: 'ware' }[style], unit = { blank: 6, ashlar: 4, ware: 6 }, gm = style === 'ashlar' ? 'ashlar' : old ? gStone ? 'ashlar' : base : 'ashlar', U = unit[gm] || 1, V = unit[base] || 1;
       const pt = t => [ax + (bx - ax) * t, az + (bz - az) * t], put = (kind, t, y, sy = 1, v = R() * 97 | 0) => { const [x, z] = pt(t), hw = KIND[kind][2] / 2 / L; for (const q of [t - hw, t, t + hw]) { const [X, Z] = pt(q); if (w.building(X + nx * .7, Z + nz * .7) || w.wallSolid(X + nx * .7, Z + nz * .7)) return; } fc.add(kind, x, y, z, rot, v, sy); };
+      if (spec && !single && L > 2.4) { // drawn from the photo description
+        const [mat, hex] = WALLS[spec.wall] || WALLS.w, c = lin(hex), white = mat === 'plaster' ? lin('#ded9ce') : [1, 1, 1], col = c.map((v, i) => Math.min(1.6, v / white[i])), k = { ashlar: 4, ware: 6, slate: 5 }[mat] || 1, gmat = WALLS[spec.base] || WALLS.G, gk = { ashlar: 4, ware: 6, slate: 5 }[gmat[0]] || 1, gc = lin(gmat[1]).map((v, i) => Math.min(1.6, v / (gmat[0] === 'plaster' ? white[i] || 1 : 1)));
+        bt.wall(gmat[0], ax, az, bx, bz, ya, yb, gTop, gTop, 0, L / gk, 0, (gTop - ya) / gk, gc, .85); bt.wall(mat, ax, az, bx, bz, gTop, gTop, top, top, 0, L / k, 0, (top - gTop) / k, col);
+        { const o1 = .08; bt.wall('ashlar', ax + nx * o1, az + nz * o1, bx + nx * o1, bz + nz * o1, gTop - .12, gTop - .12, gTop + .1, gTop + .1, 0, L / 4, .1, .16, WHITE); }
+        const fl = Math.max(1, Math.round((top - gTop) / 3.05)), fh = (top - gTop) / fl, rows = spec.rows, up = rows.slice(1), slot = (s, y0, hgt, ground) => { let q = s; const wide = [...q].reduce((a, ch) => a + (KIND[CODE[ch]]?.[2] || 1.2) + .15, 0); if (wide > L + .4) { let keep = Math.max(1, Math.floor(q.length * L / wide)); q = q.slice(0, keep); } else if (wide < L * .55) q = q.repeat(Math.max(1, Math.round(L * .85 / wide))); const n = q.length; for (let i = 0; i < n; i++) { const kind = CODE[q[n - 1 - i]]; if (!kind) continue; const t = (i + .5) / n, [kw, kh] = KIND[kind].slice(2); if (kw > L + .1) continue; const v = KIND[kind][1] > 2 && !ground ? off + (R() < .12 ? 1 : 0) : R() * 97 | 0; if (ground) { const y = Math.max(...[-.5, 0, .5].map(e => w.terrain(...pt(Math.max(0, Math.min(1, t + e * kw / L)))))) + (kind === 'grille' || kind === 'pwin' || kind === 'win' ? .8 : 0); put(kind, t, y, Math.min(1, (gTop - .06 - y) / kh), v); } else { const s0 = SILL[kind] ?? .1; put(kind, t, y0 + s0, Math.min(kind === 'gal' || kind === 'wgal' ? 1.2 : 1.1, (hgt - s0 - .04) / kh), v); } } };
+        slot(rows[0], 0, 0, true); for (let f = 0; f < fl; f++) { const last = f === fl - 1; slot(!up.length ? 'w' : last ? up.at(-1) : up[Math.min(f, Math.max(0, up.length - 2))], gTop + f * fh, fh - (last ? .3 : 0)); }
+        continue;
+      }
       bt.wall(gm, ax, az, bx, bz, ya, yb, gTop, gTop, 0, L / U, 0, (gTop - ya) / U, gm === base ? tint : WHITE, .8);
       const gb = Math.floor((L - .1) / 3.02), gy = t => { const [x, z] = pt(t); return Math.max(w.terrain(x, z), w.terrain(...pt(Math.max(0, t - 1.2 / L))), w.terrain(...pt(Math.min(1, t + 1.2 / L)))); }, fit = (kind, t, y0 = 0) => { const y = gy(t) + y0, h = KIND[kind][3], sy = Math.min(1, (gTop - .04 - y) / h); if (sy > .62) put(kind, t, y, sy); };
       if (!gb) fit('grille', .5, .9); else { const dr = R() * gb | 0; for (let i = 0; i < gb; i++) { const t = (i + .5) / gb, [x, z] = pt(t), sh = !single && shopNear(x, z, 5.5); fit(sh ? 'shop' : i === dr ? 'hdoor' : !old && R() < .16 ? 'garage' : 'grille', t, sh || i === dr ? 0 : 0); if (!sh && i !== dr) { const l = fc.l.get('grille')?.at(-1); if (l && l[0] === x && l[2] === z) l[1] += Math.max(0, Math.min(.85, gTop - .1 - l[1] - 1.75 * l[5])); } } }
@@ -259,7 +276,7 @@ function street(scene, w, d) {
 export async function buildCity(scene, w, d, step) {
   await step('Streets'); const cover = terrain(scene, w, d);
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
-  await step('Buildings'); buildings(bt, w, d, fc); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1; lod.f.push(p => fc.update(p));
+  await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1; lod.f.push(p => fc.update(p));
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
   await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d); dressing(scene, w, d, fc, stats.lampList, kerb);
   const cd = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data;

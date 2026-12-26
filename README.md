@@ -1,6 +1,6 @@
 # Bike around Lugo
 
-A browser bike ride through the old town of Lugo, Spain, with the full Roman wall and its ten gates.
+A browser ride through the old town of Lugo, Spain, with the full Roman wall and its ten gates. Go by bike, or push a hand truck and deliver crates of fruit and vegetables from the Praza de Abastos to restaurants of the centre.
 
     npm install
     npm run dev       # development server
@@ -20,12 +20,24 @@ A browser bike ride through the old town of Lugo, Spain, with the full Roman wal
 - `src/car.js`: the car model. `src/textures.js`: building materials and the canvas used for openings.
 - `src/assets.js`: loads surfaces, skies, people and trees. `src/post.js`: ambient occlusion, glow, colour grading.
 - `scripts/bake/`: converts Rocketbox avatars and ez-tree trees into `public/people/` and `public/trees/`. Only needed to change them.
+- `src/deliveries.js`: orders, loading and unloading. It has no drawing or input code; the comment at the top shows how a game can use it.
+- `src/cart.js`: the hand truck (movement, model, person), the crates and the signs at each stop.
+- `data/facades.txt`: one line per building described from photographs, see below.
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
-- `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/shot.mjs`: screenshots.
+- `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/shot.mjs`: screenshots.
+
+## Deliveries
+The bike carries 2 crates and the hand truck 5. `C` changes vehicle, `F` loads at the market and unloads at a restaurant. Three restaurants have an open order at any time. The 16 restaurants are listed in `MAIN` in `src/deliveries.js`; their names and positions come from OpenStreetMap. The orders are invented.
+
+## Describing a facade
+`59 cG drs ww ww` means: building 59 (its position in the `buildings` list of `public/world.json`), cream wall over a granite ground floor, then the openings of each floor from left to right, ground floor first. The last floor given is the top one, and the one before it repeats if the building is taller. `@18.5` sets the height in metres.
+Walls: `G` granite, `R` rubble, `w` white, `c` cream, `y` yellow, `o` ochre, `r` red, `p` pink, `g` green, `b` blue, `s` grey, `k` brown, `n` sand, `B` brick, `T` pale brick, `W` tiles, `S` slate, `D` dark tiles.
+Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `G` strip of glazing, `a` arched window, `W` window with shutter, `B` balcony door with shutter, `m` wide window, `M` wide balcony, `s` shop, `d` door, `r` garage, `l` barred window, `A` arcade.
 
 ## What is real and what is estimated
 From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, and mapped trees, benches, monuments and fountains.
-Estimated: wall height (10 m), gate opening sizes, facades, roof slopes, shop names, people, traffic, most street lamps, the avenue trees along streets outside the wall, plants, signs and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
+From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 346 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
+Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, shop names, people, traffic, most street lamps, the avenue trees along streets outside the wall, plants, signs and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
 
 ## Deployment
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). The browser tests need a GPU and run locally only.
