@@ -25,10 +25,15 @@ export function surface(name, { unit = 1, tint, bump = 1, ...o } = {}) {
 }
 export async function loadSky(k) { const [bg, env] = await Promise.all([TL.loadAsync(`${base}tex/sky_${k}.webp`), new HDRLoader().loadAsync(`${base}tex/sky_${k}.hdr`)]); bg.colorSpace = THREE.SRGBColorSpace; for (const t of [bg, env]) t.mapping = THREE.EquirectangularReflectionMapping; return { bg, env }; }
 const buf = async u => (await fetch(base + u)).arrayBuffer();
-export const models = { people: [], trees: [] };
+export const models = { people: [], trees: [], statues: [] };
 export async function loadModels() {
   const meta = await (await fetch(base + 'baked.json')).json();
-  await Promise.all([...meta.people.map(async (m, i) => {
+  await Promise.all([(async () => { // bronze figures from scripts/build-statues.mjs; dark metal on exposed parts, verdigris in the folds
+    const b = await buf('statues.bin'); let o = 4; const take = (T, n) => { const a = new T(b, o, n); o += Math.ceil(n * T.BYTES_PER_ELEMENT / 4) * 4; return a; }, dark = new THREE.Color('#6a695c'), green = new THREE.Color('#677a6e'), deep = new THREE.Color('#25302c'), c = new THREE.Color();
+    for (let k = new Uint32Array(b, 0, 1)[0]; k--;) { const [n, i] = take(Uint32Array, 2), p = take(Int16Array, n * 3), q = take(Int8Array, n * 4), g = new THREE.BufferGeometry(), P = Float32Array.from(p, v => v / 12000), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
+      for (let v = 0; v < n; v++) { for (let a = 0; a < 3; a++) N[v * 3 + a] = q[v * 4 + a] / 127; const w = q[v * 4 + 3] / 127, s = .5 + .5 * Math.sin(P[v * 3] * 9 + Math.sin(P[v * 3 + 1] * 7) * 2 + P[v * 3 + 2] * 11); c.copy(dark).lerp(green, s * .55 + (1 - w) * .3).lerp(deep, (1 - w) * .75).toArray(C, v * 3); }
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(take(Uint16Array, i), 1)); models.statues.push(g); } })(),
+  ...meta.people.map(async (m, i) => {
     const [b, t] = await Promise.all([buf(`people/${i}.bin`), TL.loadAsync(`${base}people/${m.atlas ?? i}.webp`, false)]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     let o = 0; const take = (T, n) => { const a = new T(b.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; }, index = take(Uint16Array, m.i), uv = take(Uint16Array, m.n * 2), pos = take(Int16Array, m.n * m.f * 3), nor = take(Int8Array, m.n * m.f * 3);
     const g = new THREE.BufferGeometry(), P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3), data = new Float32Array(m.n * m.f * 4), nd = new Int8Array(m.n * m.f * 4); for (let k = 0; k < m.n * 3; k++) { P[k] = pos[k] / 8000; N[k] = nor[k] / 127; } for (let k = 0; k < m.n * m.f; k++) { for (let c = 0; c < 3; c++) { data[k * 4 + c] = pos[k * 3 + c] / 8000; nd[k * 4 + c] = nor[k * 3 + c]; } }

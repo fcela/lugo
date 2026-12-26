@@ -167,6 +167,9 @@ for (const e of osm) {
     if (k && !t.building) areas.push({ k, p: flat(open(g)) });
   }
 }
+// A park whose lawns are mapped one by one is compacted earth between them.
+{ const mid = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x * 2 / p.length, z * 2 / p.length]; }, within = (p, [x, z]) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
+  const grass = areas.filter(a => a.k === 'grass'); let n = 0; for (const a of grass) if (grass.filter(b => b !== a && within(a.p, mid(b.p))).length >= 3) { a.k = 'earth'; n++; } console.log('parks with separate lawns', n); }
 for (const e of osm2) if (e.type === 'way' && (e.tags.place === 'square' || e.tags.amenity === 'parking') && !e.tags.building && !/underground|multi/.test(e.tags.parking || '')) areas.push({ k: e.tags.place ? 'pave' : 'park', p: flat(open(line(e.geometry))) });
 const trees = osm.filter(e => e.type === 'node' && e.tags?.natural === 'tree').map(e => [...pt(e), 0]);
 const footprints = new Map(); buildings.forEach(b => { const o = []; for (let i = 0; i < b.r[0].length; i += 2) o.push([b.r[0][i], b.r[0][i + 1]]); const k = key(...centroid(o)); footprints.has(k) ? footprints.get(k).push(o) : footprints.set(k, [o]); });
