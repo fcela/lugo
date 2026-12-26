@@ -28,6 +28,10 @@ body[data-style=art] #toast{z-index:6;left:50%;right:auto;transform:translateX(-
 body[data-style=art] #say{z-index:4;background:#fbf3e4;color:#442c33;border:2px solid #4d3239;box-shadow:2px 3px 0 #4d323944}
 body[data-style=art] #say::after{content:'';position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:#fbf3e4;border-right:2px solid #4d3239;border-bottom:2px solid #4d3239;transform:translateX(-50%) rotate(45deg)}
 body[data-style=art] #map{background:#332028e6}body[data-style=art] #big{border:4px solid #fbf3e4;outline:2px solid #4d3239}
+@media(max-width:1080px){#orders{max-width:215px;padding:9px 12px;font-size:12px}#orders .name{font-size:14px}#help{padding:9px 12px;font-size:12px;gap:1px 10px}#next{font-size:14px}body[data-style=art] #next{left:calc(50% - 18px);padding:3px 12px;max-width:calc(100vw - 496px);overflow:hidden;text-overflow:ellipsis}body[data-style=art] #toast{left:calc(50% - 18px);max-width:calc(100vw - 530px);padding:8px 14px;font-size:13px;line-height:1.45}body[data-style=art] #toast::first-line{font-size:21px}}
+@media(max-width:900px){#prompt{bottom:164px}}
+@media(max-width:760px){body[data-style=art] #next{max-width:calc(100vw - 260px);left:20px;transform:none}body[data-style=art] #toast{left:20px;transform:none;max-width:calc(100vw - 295px)}}
+@media(max-width:560px){#help{display:none}body[data-style=art] #next{left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px)}body[data-style=art] #toast{left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px)}}
 .bell-note{z-index:7;position:fixed;left:0;top:0;pointer-events:none;font:700 32px Georgia,serif;color:#ffe59e;-webkit-text-stroke:1.8px #4d3239;text-shadow:0 0 8px #fff5d6cc,1px 2px 0 #4d323988;will-change:transform,opacity;animation:bellNote 1.4s ease-out forwards}
 @keyframes bellNote{0%{transform:translate(-50%,-50%) scale(.5) rotate(0deg);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,16px)),calc(-50% - 92px)) scale(1.22) rotate(var(--rot,18deg));opacity:0}}
 </style></head><body><div id="view"></div>
