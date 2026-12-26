@@ -5,6 +5,8 @@ import { makeMaterials } from './textures.js';
 import { tex, gain, size, mean, surface, models } from './assets.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
+import { lod, nearInstances } from './pool.js';
+export { nearInstances };
 import { Fleet, LENGTH, pickKind, pickColour } from './car.js';
 import { dressing, tintLeaf } from './dressing.js';
 import { landmarks } from './landmarks.js';
@@ -217,12 +219,6 @@ export function instances(scene, geo, mat, list, shadow = true) { // list of [x,
 }
 export const merged = parts => { const g = new THREE.BufferGeometry(), P = [], N = [], C = []; for (const [geo, col] of parts) { const q = geo.index ? geo.toNonIndexed() : geo, c = lin(col); P.push(...q.attributes.position.array); N.push(...q.attributes.normal.array); for (let i = 0; i < q.attributes.position.count; i++) C.push(...c); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return g; };
 // Full tree models near the rider, leaf-card crowns further away.
-export const lod = { f: [], update(p) { for (const f of this.f) f(p); } };
-export function nearInstances(scene, geo, mat, list, cell, dist, shadow = false) {
-  const t = new Map(), out = []; for (const i of list) { const k = Math.floor(i[0] / cell) + ',' + Math.floor(i[2] / cell); (t.get(k) || t.set(k, []).get(k)).push(i); }
-  const o = new THREE.Object3D(); for (const l of t.values()) { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((i, k) => { o.position.set(i[0], i[1], i[2]); o.rotation.set(i[6] || 0, i[3], 0, 'YXZ'); o.scale.set(1, i[5] || 1, i[4]); o.updateMatrix(); m.setMatrixAt(k, o.matrix); }); m.receiveShadow = true; m.castShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; m.computeBoundingSphere(); scene.add(m); out.push(m); }
-  let ox = 1e9, oz = 0; lod.f.push(p => { if (Math.hypot(p.x - ox, p.z - oz) < 3) return; ox = p.x; oz = p.z; for (const m of out) { const b = m.boundingSphere; m.visible = Math.hypot(b.center.x - p.x, b.center.z - p.z) < b.radius + dist * quality.near; } });
-}
 function trees(scene, w, d, cover) {
   const M = models.trees, bark = surface('bark', { vertexColors: false, unit: 2 }), list = [], o = new THREE.Object3D(), c = new THREE.Color();
   for (const [x, z, wood] of d.trees) { if (w.building(x, z) || w.wallSolid(x, z)) continue; const y = w.terrain(x, z), k = wood ? 2 + (R() * 2 | 0) : R() < .7 ? R() * 2 | 0 : 2 + (R() * 2 | 0); list.push({ x, y, z, k, r: R() * 6.3, s: .78 + R() * .45, c: new THREE.Color().setHSL(.19 + R() * .08, .3 + R() * .2, .62 + R() * .16), rx: Math.atan2(w.terrain(x, z + 2) - w.terrain(x, z - 2), 4), rz: Math.atan2(w.terrain(x + 2, z) - w.terrain(x - 2, z), 4) }); }
@@ -302,7 +298,7 @@ function street(scene, w, d, cover) {
 export async function buildCity(scene, w, d, step) {
   await step('Streets'); const cover = terrain(scene, w, d);
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
-  await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1; lod.f.push(p => fc.update(p));
+  await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
   await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
   const cd = pixels(cover);
