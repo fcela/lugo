@@ -24,6 +24,7 @@ A browser ride through the old town of Lugo, Spain, with the full Roman wall and
 - `src/cart.js`: the hand truck (movement, model, person), the crates and the signs at each stop.
 - `data/facades.txt`: one line per building described from photographs, see below.
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
+- `src/names.js`: shop names and street name plates. `src/quality.js`: the graphics levels (`G` in the game, or `?q=fast`).
 - `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/shot.mjs`: screenshots.
 
 ## Deliveries
@@ -35,9 +36,9 @@ Walls: `G` granite, `R` rubble, `w` white, `c` cream, `y` yellow, `o` ochre, `r`
 Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `G` strip of glazing, `a` arched window, `W` window with shutter, `B` balcony door with shutter, `m` wide window, `M` wide balcony, `s` shop, `d` door, `r` garage, `l` barred window, `A` arcade.
 
 ## What is real and what is estimated
-From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, and mapped trees, benches, monuments and fountains.
+From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, pavements, parking, shop and street names, and mapped trees, benches, monuments and fountains.
 From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 346 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
-Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, shop names, people, traffic, most street lamps, the avenue trees along streets outside the wall, plants, signs and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
+Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, people, traffic, most street lamps, bollards, plants, the look of the shop signs and street plates and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
 
 ## Deployment
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). The browser tests need a GPU and run locally only.

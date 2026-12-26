@@ -148,6 +148,8 @@ parts.forEach(p => emit({ ...p, k: 'h' }, [p.o, ...p.ins]));
 // ---- streets and ground cover
 const WID = { trunk: 11, trunk_link: 6, primary: 10, secondary: 9, tertiary: 7, tertiary_link: 5, residential: 6, living_street: 5, pedestrian: 5, service: 4, cycleway: 2.4, footway: 2, path: 1.6, track: 3, steps: 2.4 };
 const roads = [], areas = [], CAR = /trunk|primary|secondary|tertiary|residential|living/;
+// Painted arrows: one string per direction, lanes separated by |, each lane any of l, s, r (left, straight on, right).
+const arrows = v => v ? v.split('|').map(q => (/left/.test(q) ? 'l' : '') + (/through/.test(q) ? 's' : '') + (/right/.test(q) ? 'r' : '')).join('|') : '', turn = t => { const f = arrows(t['turn:lanes:forward'] || (t.oneway === 'yes' ? t['turn:lanes'] : '')), b = arrows(t['turn:lanes:backward']); return /[lsr]/.test(f + b) ? [f, b] : null; };
 const near = p => p[0] > B.x0 - 60 && p[0] < B.x0 + B.size + 60 && p[1] > B.z0 - 60 && p[1] < B.z0 + B.size + 60;
 for (const e of osm) {
   const t = e.tags || {}; if (e.type !== 'way' || !e.geometry) continue; const g = line(e.geometry); if (!g.some(near)) continue;
@@ -156,9 +158,9 @@ for (const e of osm) {
     if (e.id === 27067688 || (+t.layer >= 1 && t.highway === 'footway')) continue;
     if (+t.layer < 0 || t.tunnel === 'yes') continue;
     const lanes = +t.lanes || 0;
-    const side = (k, s) => t[`${k}:${s}`] ?? t[`${k}:both`], PARK = { parallel: 2.1, diagonal: 4.4, perpendicular: 4.8 }, known = ['left', 'right'].some(s => side('parking', s)), foot = s => t.sidewalk ? (t.sidewalk === 'both' || t.sidewalk === s || t.sidewalk === 'separate' ? 1 : 0) : side('sidewalk', s) === 'no' ? 0 : 1;
+    const side = (k, s) => t[`${k}:${s}`] ?? t[`${k}:both`], PARK = { parallel: 2.1, diagonal: 4.4, perpendicular: 4.8 }, known = ['left', 'right'].some(s => side('parking', s)), foot = s => t.sidewalk ? (t.sidewalk === 'both' || t.sidewalk === s ? 1 : 0) : side('sidewalk', s) === 'no' ? 0 : 1;
     // pk: width of the parking strip on the left and right of the way's direction; f: whether each side has a pavement
-    roads.push({ ...(CAR.test(t.highway) ? { pk: ['left', 'right'].map(s => PARK[side('parking', s)] || 0), f: ['left', 'right'].map(foot) } : {}), k: t.highway, w: known && lanes ? Math.max(3.6, lanes * 3.1) : Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
+    roads.push({ ...(CAR.test(t.highway) ? { pk: ['left', 'right'].map(s => PARK[side('parking', s)] || 0), f: ['left', 'right'].map(foot) } : {}), k: t.highway, ...(CAR.test(t.highway) && parseFloat(t.width) > 1.5 ? { full: Math.min(24, parseFloat(t.width)) } : {}), ...(turn(t) ? { t: turn(t) } : {}), ...(+t['lanes:forward'] && +t['lanes:backward'] ? { lb: +t['lanes:backward'] } : {}), ...(['left', 'right'].some(s => side('parking', s) === 'no_parking') && ['left', 'right'].some(s => PARK[side('parking', s)]) ? { no: side('parking', 'left') === 'no_parking' ? 0 : 1 } : {}), w: known && lanes ? (lanes > 1 ? lanes * 3.3 : 3.6) : Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
   } else if (closed) {
     const k = t.highway ? 'pave' : t.natural === 'water' || t.amenity === 'fountain' ? 'water' : /wood|scrub/.test(t.natural) || t.landuse === 'forest' ? 'wood' : /grass|meadow|orchard|farmland|greenfield/.test(t.landuse) || /park|garden|dog_park/.test(t.leisure) ? 'grass' : t.leisure === 'pitch' || t.leisure === 'playground' ? 'pitch' : null;
     if (k && !t.building) areas.push({ k, p: flat(open(g)) });
@@ -169,11 +171,13 @@ const trees = osm.filter(e => e.type === 'node' && e.tags?.natural === 'tree').m
 const footprints = new Map(); buildings.forEach(b => { const o = []; for (let i = 0; i < b.r[0].length; i += 2) o.push([b.r[0][i], b.r[0][i + 1]]); const k = key(...centroid(o)); footprints.has(k) ? footprints.get(k).push(o) : footprints.set(k, [o]); });
 const built = p => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of footprints.get(((p[0] >> 5) + i) + ',' + ((p[1] >> 5) + j)) || []) if (inside(p, o)) return true; return false; };
 // Carriageway (h) and outer edge of the pavement (e) on each side in metres from the centreline, limited by the measured distance to the buildings.
-for (const r of roads) if (r.pk) {
-  const gaps = [[], []]; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < 1) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L; for (let m = Math.min(3, L / 2); m < L; m += 6) [-1, 1].forEach((s, k) => { let g = 1; while (g < 20 && !built([ax + dx * m - dz * g * s, az + dz * m + dx * g * s])) g += .4; gaps[k].push(g); }); }
-  const q = (a, f) => a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 20;
-  r.h = [0, 1].map(k => r1(Math.max(1.5, Math.min(r.w / 2 + r.pk[k], q(gaps[k], .25) - (r.f[k] ? 1.3 : .3))))); r.e = [0, 1].map(k => { const g = q(gaps[k], .7); return r1(!r.f[k] ? r.h[k] : g < r.h[k] + 6.5 ? g + .8 : r.h[k] + 2.3); });
-  r.pk = r.pk.map((v, k) => v && r.h[k] > v + 1.3 ? v : 0); delete r.f;
+for (const r of roads) if (r.pk || r.k === 'pedestrian') {
+  const gaps = [[], []]; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < 1) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L; for (let m = Math.min(3, L / 2); m < L; m += 6) [-1, 1].forEach((s, k) => { let g = 1; while (g < 24 && !built([ax + dx * m - dz * g * s, az + dz * m + dx * g * s])) g += .4; gaps[k].push(g); }); }
+  const q = (a, f) => a.length ? [...a].sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 24;
+  if (!r.pk) { const e = [0, 1].map(k => { const g = q(gaps[k], .7); return r1(g < 9 ? g + .8 : r.w / 2); }); if (e[0] > r.w / 2 || e[1] > r.w / 2) r.e = e; continue; } // pedestrian streets are paved up to the facades
+  { const g = [0, 1].map(k => q(gaps[k], .7)); if (r.f[0] + r.f[1] && (g[0] < 15 || g[1] < 15)) r.g = [0, 1].map(k => r1(g[k] < 15 ? g[k] + .8 : 1)); } // paved ground up to buildings set further back, under any mapped lawn
+  r.h = [0, 1].map(k => r1(Math.max(r.full ? 1 : 1.5, Math.min(r.full ? r.full / 2 : r.w / 2 + r.pk[k], q(gaps[k], .25) - (r.f[k] ? 1.3 : .3))))); r.e = [0, 1].map(k => { const g = q(gaps[k], .7); return r1(!r.f[k] ? r.h[k] : g < r.h[k] + 6.5 ? g + .8 : r.h[k] + 2.3); });
+  r.pk = r.pk.map((v, k) => v && r.h[k] > v + 1.3 ? v : 0); delete r.f; delete r.full;
 }
 for (const a of areas.filter(a => a.k === 'wood')) {
   const o = []; for (let i = 0; i < a.p.length; i += 2) o.push([a.p[i], a.p[i + 1]]);
@@ -219,7 +223,7 @@ for (const e of osm2) if (/^Praza (do Campo|de Santa María|da Soidade)$/.test(e
 const mz = roads.filter(r => r.n === 'Praza Maior'); if (mz.length) { const q = mz.flatMap(r => r.p); let x = 0, z = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; z += q[i + 1]; } places.push({ name: 'Praza Maior', p: [x / q.length * 2, z / q.length * 2], d: 30 }); }
 const finds = places.filter(p => cx(p.p) && p.p[1] < 1060 && !seen.has(p.name) && seen.add(p.name)).map(p => ({ name: p.name, x: r1(p.p[0]), z: r1(p.p[1]), d: r1(p.d) }));
 
-const world = { bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, plates, plateNames, restaurants, props, finds };
+const world = { bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing' && t['crossing:markings'] !== 'no' && t.crossing !== 'unmarked'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, plates, plateNames, restaurants, props, finds };
 fs.writeFileSync(new URL('../public/world.json', import.meta.url), JSON.stringify(world));
 console.log({ buildings: buildings.length, clipped, roofs, roads: roads.length, areas: areas.length, trees: world.trees.length, wallPolys: wallPolys.length, crossings: world.crossings.length, lamps: world.lamps.length, benches: world.benches.length, props: props.length, shops: shops.length, MB: (fs.statSync(new URL('../public/world.json', import.meta.url)).size / 1e6).toFixed(2) });
 console.log(gates.map(g => `${g.name} ${g.x},${g.z} depth ${g.d}`).join('\n')); console.log(finds.map(f => `${f.name} ${f.x},${f.z}`).join('\n')); console.log(ramps.map(r => r.steps + ' ' + r.p.join(',')).join('\n'));

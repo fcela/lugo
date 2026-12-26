@@ -66,19 +66,20 @@ export function collisionMask(d) {
 }
 // Distance from a street's centreline to its kerb on the left (s = -1) or right (s = 1).
 export const kerb = (r, s) => r.h ? r.h[s < 0 ? 0 : 1] : r.w / 2;
-// Ground cover: R asphalt, G paving, B grass, black bare ground.
+// Ground cover: R asphalt, G granite slabs, B grass, R+B concrete, G+B small setts, black bare ground.
 export function coverMap(d) {
   const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineJoin = c.lineCap = 'round';
   const poly = (p, col) => { c.beginPath(); path(c, B, p); c.closePath(); c.fillStyle = col; c.fill(); };
   const stroke = (r, w, col) => { c.beginPath(); path(c, B, r.p); c.lineWidth = w * HALF; c.strokeStyle = col; c.stroke(); };
   const sides = (r, [a, b], col) => { const p = r.p, o = (b - a) / 2; c.strokeStyle = col; c.lineWidth = (a + b) * HALF; c.beginPath(); for (let i = 2; i < p.length; i += 2) { const L = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]); if (L < .05) continue; const x = -(p[i + 1] - p[i - 1]) / L * o, z = (p[i] - p[i - 2]) / L * o; path(c, B, [p[i - 2] + x, p[i - 1] + z, p[i] + x, p[i + 1] + z]); } c.stroke(); };
+  for (const r of d.roads) if (r.g) sides(r, r.g, '#0f0');
   c.beginPath(); path(c, B, d.wall.outer); c.closePath(); c.lineWidth = 22 * HALF; c.strokeStyle = '#00f'; c.stroke(); // lawn at the foot of the wall
   poly(d.wall.outer, '#0f0');
   for (const a of d.areas) if (a.k === 'grass' || a.k === 'wood' || a.k === 'pitch') poly(a.p, '#00f');
   for (const a of d.areas) if (a.k === 'pave') poly(a.p, '#0f0'); else if (a.k === 'park') poly(a.p, '#f00');
-  const soft = r => /sand|compacted|gravel|dirt|ground|unpaved/.test(r.s) || r.k === 'track' || r.k === 'path', stone = r => /paving|sett|cobble/.test(r.s);
-  for (const r of d.roads) if (r.e) sides(r, r.e, '#0f0');
-  for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service') stroke(r, r.w, soft(r) ? '#000' : '#0f0');
-  for (const r of d.roads) if (r.h) sides(r, r.h, stone(r) ? '#0f0' : '#f00'); else if (r.k === 'service') stroke(r, r.w, stone(r) ? '#0f0' : '#f00');
+  const soft = r => /sand|compacted|gravel|dirt|ground|unpaved/.test(r.s) || r.k === 'track' || r.k === 'path', sett = r => /sett|cobble|pebble/.test(r.s), top = r => sett(r) ? '#0ff' : /paving/.test(r.s) ? '#0f0' : /concrete/.test(r.s) ? '#f0f' : '#f00';
+  for (const r of d.roads) if (r.e) sides(r, r.e, r.k === 'pedestrian' && sett(r) ? '#0ff' : '#0f0');
+  for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service' && !(r.e && !soft(r))) stroke(r, r.w, soft(r) ? '#000' : sett(r) ? '#0ff' : '#0f0');
+  for (const r of d.roads) if (r.h) sides(r, r.h, top(r)); else if (r.k === 'service') stroke(r, r.w, top(r));
   return c.canvas;
 }
