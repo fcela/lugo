@@ -1,0 +1,1657 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API via overpass-rust v.0.3.6",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-26T17:17:33Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 296979760,
+  "lat": 43.0119995,
+  "lon": -7.5563483,
+  "tags": {
+    "artist_name": "Santiago de Santiago. Columna: Antonio González Trigo",
+    "artwork_type": "sculpture",
+    "description": "Monumento con un águila inspirada en una de la época romana hallada en excavacines de O Courel. El primer águila, se inauguró en diciembre de 1976, en primavera 1977 se sustituyo por la actual, la anterior se movió al Parque Rosalía de Castro",
+    "image": "http://esculturayarte.com/fotos/13104868560051.jpg",
+    "material": "bronze",
+    "name": "Monumento ao Bimilenario",
+    "name:es": "Monumento al Bimilenario",
+    "name:gl": "Monumento ao Bimilenario",
+    "source": "http://esculturayarte.com/023467/Monumento-al-Bimilenario-en-Lugo.html",
+    "start_date": "1977",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 948153094,
+  "lat": 43.0108839,
+  "lon": -7.5578828,
+  "tags": {
+    "camera:mount": "wall",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 948153149,
+  "lat": 43.0109071,
+  "lon": -7.5578604,
+  "tags": {
+    "camera:mount": "wall",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 1139248525,
+  "lat": 43.0087656,
+  "lon": -7.5592633,
+  "tags": {
+    "ele": "446.04",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406002",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406002"
+  }
+},
+{
+  "type": "node",
+  "id": 1139248619,
+  "lat": 43.0131375,
+  "lon": -7.5569468,
+  "tags": {
+    "ele": "464.13",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406009",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406009"
+  }
+},
+{
+  "type": "node",
+  "id": 1139248769,
+  "lat": 43.0091731,
+  "lon": -7.5586658,
+  "tags": {
+    "ele": "450.28",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406004",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406004"
+  }
+},
+{
+  "type": "node",
+  "id": 1139250542,
+  "lat": 43.0090913,
+  "lon": -7.5586315,
+  "tags": {
+    "ele": "450.27",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406003",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406003"
+  }
+},
+{
+  "type": "node",
+  "id": 1139250713,
+  "lat": 43.0098815,
+  "lon": -7.5558321,
+  "tags": {
+    "ele": "460.05",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406005",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406005"
+  }
+},
+{
+  "type": "node",
+  "id": 1139252738,
+  "lat": 43.0144544,
+  "lon": -7.5584100,
+  "tags": {
+    "ele": "461.67",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406010",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406010"
+  }
+},
+{
+  "type": "node",
+  "id": 1139254931,
+  "lat": 43.0101313,
+  "lon": -7.5559220,
+  "tags": {
+    "ele": "460.03",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406006",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406006"
+  }
+},
+{
+  "type": "node",
+  "id": 1139258395,
+  "lat": 43.0131150,
+  "lon": -7.5567495,
+  "tags": {
+    "ele": "464.86",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406008",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406008"
+  }
+},
+{
+  "type": "node",
+  "id": 1139258529,
+  "lat": 43.0129481,
+  "lon": -7.5567923,
+  "tags": {
+    "ele": "464.13",
+    "man_made": "survey_point",
+    "ref:ES:rednap": "406007",
+    "source": "Red de Nivelación de Alta Precisión (REDNAP)",
+    "source:url": "https://api-features.ign.es/collections/red_nap/items/406007"
+  }
+},
+{
+  "type": "node",
+  "id": 2469347906,
+  "lat": 43.0117766,
+  "lon": -7.5583039,
+  "tags": {
+    "addr:city": "Lugo",
+    "addr:housenumber": "6",
+    "addr:postcode": "27001",
+    "addr:street": "Rúa de Quiroga Ballesteros",
+    "amenity": "restaurant",
+    "check_date": "2024-11-25",
+    "contact:facebook": "https://www.facebook.com/omercadosf/home",
+    "cuisine": "regional",
+    "email": "omercadolucus@yahoo.es",
+    "name": "O Mercado",
+    "opening_hours": "Mo-Su 07:00-23:45",
+    "phone": "+34 982 22 76 14"
+  }
+},
+{
+  "type": "node",
+  "id": 3144643420,
+  "lat": 43.0121693,
+  "lon": -7.5609619,
+  "tags": {
+    "camera:mount": "wall",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 3144643447,
+  "lat": 43.0122109,
+  "lon": -7.5609486,
+  "tags": {
+    "camera:mount": "wall",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 3146679071,
+  "lat": 43.0135931,
+  "lon": -7.5564363,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "panning",
+    "man_made": "surveillance",
+    "operator": "Deputación de Lugo",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "town"
+  }
+},
+{
+  "type": "node",
+  "id": 3255809904,
+  "lat": 43.0097953,
+  "lon": -7.5569404,
+  "tags": {
+    "artist:wikidata": "Q5866965",
+    "artist_name": "Francisco Otero Besteiro",
+    "artwork_type": "sculpture",
+    "image": "http://esculturayarte.com/fotos/13104868540002.jpg",
+    "inscription": "O Pobo de Lugo, 1990",
+    "material": "stone;bronze",
+    "name": "Monumento ao poeta Pimentel",
+    "source": "http://www.esculturaurbana.com/paginas/otebf001.htm",
+    "start_date": "1990",
+    "subject:wikidata": "Q2256688",
+    "subject:wikipedia": "gl:Luís Pimentel",
+    "tourism": "artwork",
+    "wikimedia_commons": "File:Escultura en Lugo. Galiza.jpg"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914454,
+  "lat": 43.0093015,
+  "lon": -7.5569244,
+  "tags": {
+    "artist_name": "Ramón Conde",
+    "artwork_type": "sculpture",
+    "description": "Es un monumento conmemora la fundación de la ciudad de Lugo, en el momento donde el emperador entrega la orden. Se trata de dos estatuas, el emperador Augusto y Paulo Fabio Maximo, fundador de la ciudad.",
+    "image": "http://esculturayarte.com/fotos/13104868550010.jpg",
+    "name": "Arco de Triunfo",
+    "source": "http://esculturayarte.com/023426/Arco-de-Triunfo-1-en-Lugo.html",
+    "start_date": "2006",
+    "tourism": "artwork",
+    "wikidata": "Q109673300"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914455,
+  "lat": 43.0140957,
+  "lon": -7.5573072,
+  "tags": {
+    "artwork_type": "sculpture",
+    "image": "http://esculturayarte.com/fotos/13104868560013.jpg",
+    "name": "Casco Romano",
+    "source": "http://esculturayarte.com/023429/Casco-Romano-en-Lugo.html",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914456,
+  "lat": 43.0087769,
+  "lon": -7.5548389,
+  "tags": {
+    "artist_name": "Fernando García Blanco",
+    "artwork_type": "sculpture",
+    "description": "La Familia Peludez asiste a las fiestas de San Froilán",
+    "image": "http://esculturayarte.com/fotos/13104868560028.jpg",
+    "name": "Estereotipo Familia Pelúdez",
+    "source": "http://esculturayarte.com/023444/Fiestas-de-San-Froilan-en-Lugo.html",
+    "start_date": "1996",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914662,
+  "lat": 43.0137920,
+  "lon": -7.5576238,
+  "tags": {
+    "artist_name": "Víctor Corral",
+    "artwork_type": "sculpture",
+    "description": "El Fondo de las Naciones Unidas para la Infancia (UNICEF) fue creado por en 1946 para ayudar a los niños de Europa después de la Segunda Guerra Mundial.",
+    "historic": "memorial",
+    "image": "http://esculturayarte.com/fotos/13104868560065.jpg",
+    "material": "stone",
+    "memorial": "stele",
+    "source": "http://esculturayarte.com/023481/Unicef-en-Lugo.html",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914664,
+  "lat": 43.0118299,
+  "lon": -7.5568318,
+  "tags": {
+    "amenity": "drinking_water",
+    "check_date": "2023-08-23",
+    "image": "http://esculturayarte.com/fotos/13104868560029.jpg",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914665,
+  "lat": 43.0136760,
+  "lon": -7.5580596,
+  "tags": {
+    "amenity": "drinking_water",
+    "artwork_type": "sculpture",
+    "image": "http://esculturayarte.com/fotos/13104868560030.jpg",
+    "man_made": "water_tap",
+    "source": "http://esculturayarte.com/023446/Fuente-Pl-Ferrol-en-Lugo.html",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3255914667,
+  "lat": 43.0057735,
+  "lon": -7.5608491,
+  "tags": {
+    "artwork_type": "sculpture",
+    "description": "Hasta 1977 estuvo situada en la Praza de Santo Domingo como Monumento del Bimilenario. Siendo sustituída por la actual de alas abiertas.",
+    "image": "http://esculturayarte.com/fotos/13104868540004.jpg",
+    "name": "Aguia Bimilenaria",
+    "name:gl": "Aguia Bimilenaria",
+    "source": "http://esculturayarte.com/023420/Aguila-en-Lugo.html",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 3757390809,
+  "lat": 43.0144934,
+  "lon": -7.5565043,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "dome",
+    "check_date": "2024-05-26",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 4281348322,
+  "lat": 43.0099513,
+  "lon": -7.5551811,
+  "tags": {
+    "artist:wikidata": "Q12398590",
+    "artist_name": "Ramón Conde",
+    "artwork_type": "statue",
+    "description": "Lugo 1903 - Ibíd. 1986. Escritor gallego que cultivó todos los géneros literarios, aunque debe su fama a sus libros de cuentos",
+    "historic": "memorial",
+    "material": "bronze",
+    "memorial": "statue",
+    "name": "Ánxel Fole",
+    "subject:wikidata": "Q3321054",
+    "subject:wikipedia": "gl:Ánxel Fole",
+    "tourism": "artwork",
+    "wikimedia_commons": "Category:Sculpture Ánxel Fole"
+  }
+},
+{
+  "type": "node",
+  "id": 4325246894,
+  "lat": 43.0141619,
+  "lon": -7.5563606,
+  "tags": {
+    "country": "EU",
+    "flag:name": "European Union",
+    "flag:type": "governmental",
+    "flag:wikidata": "Q98055852",
+    "man_made": "flagpole",
+    "subject": "European Union",
+    "subject:wikidata": "Q458"
+  }
+},
+{
+  "type": "node",
+  "id": 4325246895,
+  "lat": 43.0141807,
+  "lon": -7.5563938,
+  "tags": {
+    "country": "ES",
+    "flag:name": "Spain",
+    "flag:type": "national",
+    "flag:wikidata": "Q121688",
+    "man_made": "flagpole",
+    "subject": "Spain",
+    "subject:wikidata": "Q29"
+  }
+},
+{
+  "type": "node",
+  "id": 4325246896,
+  "lat": 43.0141982,
+  "lon": -7.5564269,
+  "tags": {
+    "flag:name": "Galicia",
+    "flag:type": "regional",
+    "flag:wikidata": "Q938601",
+    "man_made": "flagpole",
+    "subject": "Galicia",
+    "subject:wikidata": "Q3908"
+  }
+},
+{
+  "type": "node",
+  "id": 4915020921,
+  "lat": 43.0098010,
+  "lon": -7.5571462,
+  "tags": {
+    "amenity": "drinking_water",
+    "check_date": "2023-08-23",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 4915176021,
+  "lat": 43.0097650,
+  "lon": -7.5542523,
+  "tags": {
+    "amenity": "drinking_water",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 5018766931,
+  "lat": 43.0088197,
+  "lon": -7.5550456,
+  "tags": {
+    "artwork_type": "sculpture",
+    "name": "O Romano",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5018766936,
+  "lat": 43.0095643,
+  "lon": -7.5570005,
+  "tags": {
+    "artwork_type": "sculpture",
+    "material": "metal",
+    "name": "Biga Romana",
+    "subject:wikidata": "Q1132651",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340655650,
+  "lat": 43.0094743,
+  "lon": -7.5549586,
+  "tags": {
+    "artwork_type": "sculpture",
+    "description": "Pináculo de corte clásico. Rúa San Froilán 1998",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340660157,
+  "lat": 43.0095201,
+  "lon": -7.5549844,
+  "tags": {
+    "artwork_type": "sculpture",
+    "description": "Escudo con armas dos Gayoso (S. XVI). Rúa Clérigos, 1998",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340662583,
+  "lat": 43.0095882,
+  "lon": -7.5548960,
+  "tags": {
+    "description": "Basa capitel? de pilastra octogonal gótica. Rúa do Progreso, 1998",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340665760,
+  "lat": 43.0094499,
+  "lon": -7.5548596,
+  "tags": {
+    "artwork_type": "sculpture",
+    "description": "Basa e fuste romanos. Rúa Armanyá, 1998",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340668953,
+  "lat": 43.0096674,
+  "lon": -7.5549814,
+  "tags": {
+    "artwork_type": "sculpture",
+    "description": "Módulos do acueducto do Bispo Izquierdo. Rúa San Pedro, 1998",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5340669067,
+  "lat": 43.0097431,
+  "lon": -7.5550507,
+  "tags": {
+    "description": "A cápsula do tempo\nArde Lucus MMXIII\nDiseñado por Terra Cópora",
+    "source": "survey",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 5861185373,
+  "lat": 43.0134075,
+  "lon": -7.5588284,
+  "tags": {
+    "camera:mount": "pole",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "traffic"
+  }
+},
+{
+  "type": "node",
+  "id": 5861185374,
+  "lat": 43.0122985,
+  "lon": -7.5554662,
+  "tags": {
+    "camera:mount": "wall",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 5861185375,
+  "lat": 43.0128737,
+  "lon": -7.5545302,
+  "tags": {
+    "camera:mount": "pole",
+    "check_date": "2026-08-01",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "traffic"
+  }
+},
+{
+  "type": "node",
+  "id": 5862260616,
+  "lat": 43.0085818,
+  "lon": -7.5591637,
+  "tags": {
+    "camera:mount": "pole",
+    "camera:type": "dome",
+    "check_date": "2023-11-01",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "traffic"
+  }
+},
+{
+  "type": "node",
+  "id": 5862261939,
+  "lat": 43.0082773,
+  "lon": -7.5572640,
+  "tags": {
+    "camera:mount": "pole",
+    "camera:type": "fixed",
+    "check_date": "2023-08-23",
+    "man_made": "surveillance",
+    "mapillary": "466649401209136",
+    "source:position": "Mapillary 2016-08-03",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "traffic"
+  }
+},
+{
+  "type": "node",
+  "id": 5862270401,
+  "lat": 43.0084583,
+  "lon": -7.5546390,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "check_date": "2022-11-24",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 5862270402,
+  "lat": 43.0082893,
+  "lon": -7.5549858,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "check_date": "2022-11-24",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 5862270403,
+  "lat": 43.0082861,
+  "lon": -7.5549871,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "check_date": "2022-11-24",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 5862275803,
+  "lat": 43.0101979,
+  "lon": -7.5531847,
+  "tags": {
+    "camera:mount": "pole",
+    "camera:type": "fixed",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "traffic"
+  }
+},
+{
+  "type": "node",
+  "id": 6052582473,
+  "lat": 43.0122580,
+  "lon": -7.5580838,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 6052582474,
+  "lat": 43.0122077,
+  "lon": -7.5582864,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 6329098651,
+  "lat": 43.0082415,
+  "lon": -7.5543666,
+  "tags": {
+    "camera:mount": "wall",
+    "camera:type": "fixed",
+    "check_date": "2024-09-16",
+    "man_made": "surveillance",
+    "surveillance": "outdoor",
+    "surveillance:type": "camera",
+    "surveillance:zone": "building"
+  }
+},
+{
+  "type": "node",
+  "id": 6342987706,
+  "lat": 43.0102535,
+  "lon": -7.5487489,
+  "tags": {
+    "addr:city": "Lugo",
+    "addr:housenumber": "94",
+    "addr:postcode": "27002",
+    "addr:street": "Ronda das Fontiñas",
+    "name": "Piedrafita - Supermercado",
+    "opening_hours": "We-Mo,PH 09:00-15:00,17:00-21:30; Su 09:00-15:00",
+    "phone": "+34 982252825",
+    "shop": "supermarket",
+    "website": "https://www.carniceriaspiedrafita.es/"
+  }
+},
+{
+  "type": "node",
+  "id": 6406022187,
+  "lat": 43.0044406,
+  "lon": -7.5551071,
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Mercado de Fingoi"
+  }
+},
+{
+  "type": "node",
+  "id": 6517895802,
+  "lat": 43.0110618,
+  "lon": -7.5584608,
+  "tags": {
+    "amenity": "drinking_water",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 6517907356,
+  "lat": 43.0095913,
+  "lon": -7.5548299,
+  "tags": {
+    "amenity": "drinking_water",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 7236967657,
+  "lat": 43.0137350,
+  "lon": -7.5574712,
+  "tags": {
+    "artwork_type": "sculpture",
+    "historic": "memorial",
+    "material": "stone",
+    "memorial": "stele",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 7807486834,
+  "lat": 43.0117485,
+  "lon": -7.5593564,
+  "tags": {
+    "artist_name": "Álvaro de la Vega",
+    "material": "wood",
+    "name": "Cinco mans que apoian a muralla",
+    "start_date": "2005",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 7862540630,
+  "lat": 43.0119670,
+  "lon": -7.5583765,
+  "tags": {
+    "amenity": "marketplace",
+    "building": "retail",
+    "contact:website": "http://mercadodelugo.gal/",
+    "name": "Mercado Municipal",
+    "name:es": "Mercado Municipal",
+    "name:gl": "Mercado Municipal",
+    "sorting_name": "Municipal, Mercado"
+  }
+},
+{
+  "type": "node",
+  "id": 9261863228,
+  "lat": 43.0122838,
+  "lon": -7.5571312,
+  "tags": {
+    "man_made": "street_cabinet"
+  }
+},
+{
+  "type": "node",
+  "id": 9379513380,
+  "lat": 43.0139954,
+  "lon": -7.5572090,
+  "tags": {
+    "artist:wikidata": "Q20535351",
+    "artist_name": "José Molares",
+    "artwork_subject": "A enfermería sempre á túa beira coidando de ti",
+    "artwork_type": "sculpture",
+    "material": "metal",
+    "start_date": "2021-11",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 9851533896,
+  "lat": 43.0097149,
+  "lon": -7.5563447,
+  "tags": {
+    "artist_name": "Eugenio Duque",
+    "artwork_type": "bust",
+    "historic": "memorial",
+    "memorial": "bust",
+    "name": "Busto de Xoán Montes",
+    "subject:wikidata": "Q16472480",
+    "subject:wikipedia": "gl:Xoán Montes",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 11178560877,
+  "lat": 43.0095489,
+  "lon": -7.5536533,
+  "tags": {
+    "amenity": "drinking_water",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 11178570405,
+  "lat": 43.0096277,
+  "lon": -7.5548023,
+  "tags": {
+    "amenity": "drinking_water",
+    "man_made": "water_tap"
+  }
+},
+{
+  "type": "node",
+  "id": 11920629988,
+  "lat": 43.0093624,
+  "lon": -7.5486682,
+  "tags": {
+    "name": "Mercado Chino",
+    "shop": "variety_store"
+  }
+},
+{
+  "type": "node",
+  "id": 13201757150,
+  "lat": 43.0095240,
+  "lon": -7.5537188,
+  "tags": {
+    "artist_name": "Jorge Espiral;Honorio",
+    "artwork_type": "statue",
+    "material": "metal",
+    "name": "A polbeira",
+    "start_date": "2022",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "node",
+  "id": 14079015720,
+  "lat": 43.0054749,
+  "lon": -7.5511171,
+  "tags": {
+    "check_date": "2026-08-01",
+    "name": "Plenus supermercados",
+    "shop": "supermarket"
+  }
+},
+{
+  "type": "way",
+  "id": 81298079,
+  "bounds": {
+    "minlat": 43.0133565,
+    "minlon": -7.5591636,
+    "maxlat": 43.0139699,
+    "maxlon": -7.5589042
+  },
+  "nodes": [
+    952301446,
+    2724448906,
+    947060304,
+    947060316
+  ],
+  "geometry": [
+    { "lat": 43.0133565, "lon": -7.5589042 },
+    { "lat": 43.0134054, "lon": -7.5589229 },
+    { "lat": 43.0134292, "lon": -7.5589320 },
+    { "lat": 43.0139699, "lon": -7.5591636 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "pedestrian",
+    "lane_markings": "no",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Rúa de Quiroga Ballesteros",
+    "name:es": "Calle de Quiroga Ballesteros",
+    "name:etymology:wikidata": "Q534846",
+    "name:gl": "Rúa de Quiroga Ballesteros",
+    "oneway": "yes",
+    "parking:both": "parallel",
+    "sidewalk": "both",
+    "sorting_name": "Quiroga Ballesteros, Rúa de",
+    "surface": "asphalt",
+    "vehicle": "destination"
+  }
+},
+{
+  "type": "way",
+  "id": 84660936,
+  "bounds": {
+    "minlat": 43.0116259,
+    "minlon": -7.5582725,
+    "maxlat": 43.0122420,
+    "maxlon": -7.5576794
+  },
+  "nodes": [
+    3146457729,
+    3673331454,
+    983495238,
+    3146457902,
+    3146457794,
+    3146457740,
+    3146457733,
+    3146457732,
+    3146457731,
+    947060296,
+    3673331452,
+    947060342,
+    3146407325,
+    947060280,
+    947060331,
+    3146457729
+  ],
+  "geometry": [
+    { "lat": 43.0116320, "lon": -7.5580287 },
+    { "lat": 43.0119043, "lon": -7.5581558 },
+    { "lat": 43.0121543, "lon": -7.5582725 },
+    { "lat": 43.0122420, "lon": -7.5579239 },
+    { "lat": 43.0120138, "lon": -7.5578174 },
+    { "lat": 43.0118483, "lon": -7.5577402 },
+    { "lat": 43.0117196, "lon": -7.5576801 },
+    { "lat": 43.0117162, "lon": -7.5576794 },
+    { "lat": 43.0117117, "lon": -7.5576815 },
+    { "lat": 43.0117082, "lon": -7.5576878 },
+    { "lat": 43.0116692, "lon": -7.5578427 },
+    { "lat": 43.0116263, "lon": -7.5580131 },
+    { "lat": 43.0116259, "lon": -7.5580169 },
+    { "lat": 43.0116264, "lon": -7.5580213 },
+    { "lat": 43.0116290, "lon": -7.5580264 },
+    { "lat": 43.0116320, "lon": -7.5580287 }
+  ],
+  "tags": {
+    "amenity": "marketplace",
+    "building": "retail",
+    "building:levels": "1",
+    "contact:website": "http://mercadodelugo.gal/",
+    "height": "3",
+    "name": "Praza de Abastos",
+    "name:es": "Plaza de Abastos",
+    "name:gl": "Praza de Abastos",
+    "sorting_name": "Abastos, Praza de",
+    "source": "catastro",
+    "source:date": "2014-01"
+  }
+},
+{
+  "type": "way",
+  "id": 84667670,
+  "bounds": {
+    "minlat": 43.0121611,
+    "minlon": -7.5583565,
+    "maxlat": 43.0122825,
+    "maxlon": -7.5579004
+  },
+  "nodes": [
+    983514371,
+    983514384
+  ],
+  "geometry": [
+    { "lat": 43.0121611, "lon": -7.5583565 },
+    { "lat": 43.0122825, "lon": -7.5579004 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "residential",
+    "lane_markings": "no",
+    "lit": "yes",
+    "name": "Carril do Mercado",
+    "name:es": "Carril del Mercado",
+    "name:gl": "Carril do Mercado",
+    "sidewalk": "no",
+    "sorting_name": "Mercado, Carril do",
+    "surface": "asphalt"
+  }
+},
+{
+  "type": "way",
+  "id": 84672930,
+  "bounds": {
+    "minlat": 43.0111340,
+    "minlon": -7.5571596,
+    "maxlat": 43.0114368,
+    "maxlon": -7.5571506
+  },
+  "nodes": [
+    948153071,
+    3140780303,
+    2566498058,
+    5536190805,
+    983583730,
+    4299278229
+  ],
+  "geometry": [
+    { "lat": 43.0111340, "lon": -7.5571596 },
+    { "lat": 43.0111642, "lon": -7.5571561 },
+    { "lat": 43.0111825, "lon": -7.5571540 },
+    { "lat": 43.0112604, "lon": -7.5571577 },
+    { "lat": 43.0113423, "lon": -7.5571579 },
+    { "lat": 43.0114368, "lon": -7.5571506 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "pedestrian",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "oneway": "yes",
+    "sidewalk": "right",
+    "sorting_name": "Santo Domingo, Praza de",
+    "surface": "sett",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 84672939,
+  "bounds": {
+    "minlat": 43.0115354,
+    "minlon": -7.5575827,
+    "maxlat": 43.0116321,
+    "maxlon": -7.5571288
+  },
+  "nodes": [
+    983583751,
+    983583582,
+    983583673,
+    983583627,
+    983583738,
+    12986764478,
+    10155093144,
+    12986764480,
+    983583671
+  ],
+  "geometry": [
+    { "lat": 43.0115408, "lon": -7.5571288 },
+    { "lat": 43.0115354, "lon": -7.5571857 },
+    { "lat": 43.0115600, "lon": -7.5572607 },
+    { "lat": 43.0115960, "lon": -7.5573284 },
+    { "lat": 43.0116248, "lon": -7.5573847 },
+    { "lat": 43.0116320, "lon": -7.5574064 },
+    { "lat": 43.0116321, "lon": -7.5574397 },
+    { "lat": 43.0116188, "lon": -7.5574989 },
+    { "lat": 43.0115985, "lon": -7.5575827 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "oneway": "yes",
+    "sorting_name": "Santo Domingo, Praza de",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 107278890,
+  "bounds": {
+    "minlat": 43.0118772,
+    "minlon": -7.5587315,
+    "maxlat": 43.0129688,
+    "maxlon": -7.5582396
+  },
+  "nodes": [
+    1119171995,
+    3149621877,
+    1447544677,
+    983514371,
+    3673331453
+  ],
+  "geometry": [
+    { "lat": 43.0129688, "lon": -7.5587315 },
+    { "lat": 43.0129133, "lon": -7.5587057 },
+    { "lat": 43.0123211, "lon": -7.5584308 },
+    { "lat": 43.0121611, "lon": -7.5583565 },
+    { "lat": 43.0118772, "lon": -7.5582396 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Rúa de Quiroga Ballesteros",
+    "name:es": "Calle de Quiroga Ballesteros",
+    "name:etymology:wikidata": "Q534846",
+    "name:gl": "Rúa de Quiroga Ballesteros",
+    "sorting_name": "Quiroga Ballesteros, Rúa de",
+    "surface": "paving_stones",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 309341402,
+  "bounds": {
+    "minlat": 43.0130624,
+    "minlon": -7.5588225,
+    "maxlat": 43.0134354,
+    "maxlon": -7.5581413
+  },
+  "nodes": [
+    3146750595,
+    3146750608,
+    3146750624,
+    3146750935,
+    3146750929,
+    3146750622,
+    3146750586,
+    3146750579,
+    3146750577,
+    3032840395,
+    3146750567,
+    3146750568,
+    3146750574,
+    3146750595
+  ],
+  "geometry": [
+    { "lat": 43.0133239, "lon": -7.5588225 },
+    { "lat": 43.0133613, "lon": -7.5586304 },
+    { "lat": 43.0133895, "lon": -7.5584851 },
+    { "lat": 43.0134354, "lon": -7.5582486 },
+    { "lat": 43.0134193, "lon": -7.5582406 },
+    { "lat": 43.0133822, "lon": -7.5582218 },
+    { "lat": 43.0132790, "lon": -7.5581698 },
+    { "lat": 43.0132372, "lon": -7.5581487 },
+    { "lat": 43.0132223, "lon": -7.5581413 },
+    { "lat": 43.0131644, "lon": -7.5583245 },
+    { "lat": 43.0130624, "lon": -7.5586475 },
+    { "lat": 43.0130684, "lon": -7.5587055 },
+    { "lat": 43.0131687, "lon": -7.5587514 },
+    { "lat": 43.0133239, "lon": -7.5588225 }
+  ],
+  "tags": {
+    "amenity": "school",
+    "education": "school",
+    "isced:level": "1;2",
+    "name": "Colexio de Educación Infantil e Primaria Plurilingüe Benigno Quiroga Ballesteros",
+    "name:es": "Colegio de Educación Infantil y Primaria Plurilingüe Benigno Quiroga Ballesteros",
+    "name:etymology:wikidata": "Q534846",
+    "name:gl": "Colexio de Educación Infantil e Primaria Plurilingüe Benigno Quiroga Ballesteros",
+    "operator": "Consellería de Educación da Xunta de Galicia",
+    "operator:type": "public",
+    "operator:wikidata": "Q51109988",
+    "short_name": "CEIP Plurilingüe Benigno Quiroga Ballesteros",
+    "sorting_name": "Benigno Quiroga Ballesteros, CEIP",
+    "source": "catastro",
+    "source:date": "2014-01"
+  }
+},
+{
+  "type": "way",
+  "id": 309432615,
+  "bounds": {
+    "minlat": 43.0138723,
+    "minlon": -7.5597457,
+    "maxlat": 43.0141968,
+    "maxlon": -7.5594953
+  },
+  "nodes": [
+    3147638502,
+    3147638648,
+    3147638631,
+    3147638522,
+    3147638479,
+    3147638468,
+    3147638306,
+    3147638304,
+    3147638269,
+    3147638248,
+    3147638243,
+    3147638004,
+    3147637994,
+    3147637992,
+    3147635609,
+    3147637946,
+    3147637969,
+    3147637980,
+    3147638022,
+    3147638025,
+    3147638239,
+    3147638270,
+    3147638296,
+    3147638313,
+    3147638328,
+    3147638497,
+    3147638502
+  ],
+  "geometry": [
+    { "lat": 43.0141493, "lon": -7.5597457 },
+    { "lat": 43.0141968, "lon": -7.5596162 },
+    { "lat": 43.0141784, "lon": -7.5596047 },
+    { "lat": 43.0141705, "lon": -7.5595999 },
+    { "lat": 43.0141268, "lon": -7.5595727 },
+    { "lat": 43.0141098, "lon": -7.5596221 },
+    { "lat": 43.0140372, "lon": -7.5595761 },
+    { "lat": 43.0140361, "lon": -7.5595753 },
+    { "lat": 43.0139974, "lon": -7.5595508 },
+    { "lat": 43.0139753, "lon": -7.5595336 },
+    { "lat": 43.0139722, "lon": -7.5595423 },
+    { "lat": 43.0139267, "lon": -7.5595074 },
+    { "lat": 43.0139109, "lon": -7.5594953 },
+    { "lat": 43.0139100, "lon": -7.5594975 },
+    { "lat": 43.0138801, "lon": -7.5595852 },
+    { "lat": 43.0138723, "lon": -7.5596082 },
+    { "lat": 43.0138891, "lon": -7.5596166 },
+    { "lat": 43.0138994, "lon": -7.5596216 },
+    { "lat": 43.0139389, "lon": -7.5596412 },
+    { "lat": 43.0139427, "lon": -7.5596431 },
+    { "lat": 43.0139651, "lon": -7.5596542 },
+    { "lat": 43.0139979, "lon": -7.5596705 },
+    { "lat": 43.0140275, "lon": -7.5596852 },
+    { "lat": 43.0140450, "lon": -7.5596939 },
+    { "lat": 43.0140619, "lon": -7.5597023 },
+    { "lat": 43.0141419, "lon": -7.5597420 },
+    { "lat": 43.0141493, "lon": -7.5597457 }
+  ],
+  "tags": {
+    "landuse": "industrial",
+    "man_made": "works",
+    "source": "catastro",
+    "source:date": "2014-01",
+    "works": "food"
+  }
+},
+{
+  "type": "way",
+  "id": 363138970,
+  "bounds": {
+    "minlat": 43.0118370,
+    "minlon": -7.5565092,
+    "maxlat": 43.0120420,
+    "maxlon": -7.5560218
+  },
+  "nodes": [
+    983583735,
+    4281341799,
+    5600731791
+  ],
+  "geometry": [
+    { "lat": 43.0118370, "lon": -7.5565092 },
+    { "lat": 43.0120163, "lon": -7.5560836 },
+    { "lat": 43.0120420, "lon": -7.5560218 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "sorting_name": "Santo Domingo, Praza de",
+    "surface": "paving_stones",
+    "vehicle": "destination"
+  }
+},
+{
+  "type": "way",
+  "id": 372282359,
+  "bounds": {
+    "minlat": 43.0126001,
+    "minlon": -7.5538296,
+    "maxlat": 43.0127136,
+    "maxlon": -7.5536891
+  },
+  "nodes": [
+    3758321646,
+    3758320943,
+    3758321657,
+    3758321640,
+    3758321631,
+    3758321629,
+    3758321633,
+    3758321635,
+    3758321646
+  ],
+  "geometry": [
+    { "lat": 43.0126717, "lon": -7.5538296 },
+    { "lat": 43.0126925, "lon": -7.5537877 },
+    { "lat": 43.0127136, "lon": -7.5537450 },
+    { "lat": 43.0126531, "lon": -7.5536891 },
+    { "lat": 43.0126045, "lon": -7.5537647 },
+    { "lat": 43.0126001, "lon": -7.5537714 },
+    { "lat": 43.0126097, "lon": -7.5537841 },
+    { "lat": 43.0126213, "lon": -7.5537702 },
+    { "lat": 43.0126717, "lon": -7.5538296 }
+  ],
+  "tags": {
+    "building": "industrial",
+    "building:levels": "1",
+    "height": "3",
+    "man_made": "works",
+    "source": "catastro",
+    "source:date": "2015-01",
+    "works": "machinery"
+  }
+},
+{
+  "type": "way",
+  "id": 389958522,
+  "bounds": {
+    "minlat": 43.0129688,
+    "minlon": -7.5589042,
+    "maxlat": 43.0133565,
+    "maxlon": -7.5587315
+  },
+  "nodes": [
+    1119171995,
+    4921104788,
+    7990058906,
+    952301446
+  ],
+  "geometry": [
+    { "lat": 43.0129688, "lon": -7.5587315 },
+    { "lat": 43.0130469, "lon": -7.5587660 },
+    { "lat": 43.0132886, "lon": -7.5588739 },
+    { "lat": 43.0133565, "lon": -7.5589042 }
+  ],
+  "tags": {
+    "cycleway:both": "no",
+    "highway": "pedestrian",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Rúa de Quiroga Ballesteros",
+    "name:es": "Calle de Quiroga Ballesteros",
+    "name:etymology:wikidata": "Q534846",
+    "name:gl": "Rúa de Quiroga Ballesteros",
+    "oneway": "yes",
+    "parking:both": "no_parking",
+    "sidewalk": "both",
+    "sorting_name": "Quiroga Ballesteros, Rúa de",
+    "surface": "asphalt",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 389958523,
+  "bounds": {
+    "minlat": 43.0114848,
+    "minlon": -7.5582396,
+    "maxlat": 43.0118772,
+    "maxlon": -7.5580493
+  },
+  "nodes": [
+    3673331453,
+    983583596
+  ],
+  "geometry": [
+    { "lat": 43.0118772, "lon": -7.5582396 },
+    { "lat": 43.0114848, "lon": -7.5580493 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Rúa de Quiroga Ballesteros",
+    "name:es": "Calle de Quiroga Ballesteros",
+    "name:etymology:wikidata": "Q534846",
+    "name:gl": "Rúa de Quiroga Ballesteros",
+    "sorting_name": "Quiroga Ballesteros, Rúa de",
+    "surface": "paving_stones",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 586113025,
+  "bounds": {
+    "minlat": 43.0120420,
+    "minlon": -7.5560218,
+    "maxlat": 43.0120811,
+    "maxlon": -7.5559279
+  },
+  "nodes": [
+    5600731791,
+    5600731790,
+    5536190784,
+    983583670
+  ],
+  "geometry": [
+    { "lat": 43.0120420, "lon": -7.5560218 },
+    { "lat": 43.0120484, "lon": -7.5560073 },
+    { "lat": 43.0120723, "lon": -7.5559493 },
+    { "lat": 43.0120811, "lon": -7.5559279 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "sorting_name": "Santo Domingo, Praza de",
+    "surface": "paving_stones",
+    "vehicle": "destination"
+  }
+},
+{
+  "type": "way",
+  "id": 851128142,
+  "bounds": {
+    "minlat": 43.0114848,
+    "minlon": -7.5580493,
+    "maxlat": 43.0115985,
+    "maxlon": -7.5575827
+  },
+  "nodes": [
+    983583671,
+    7237419797,
+    983583596
+  ],
+  "geometry": [
+    { "lat": 43.0115985, "lon": -7.5575827 },
+    { "lat": 43.0115474, "lon": -7.5577845 },
+    { "lat": 43.0114848, "lon": -7.5580493 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "oneway": "yes",
+    "sorting_name": "Santo Domingo, Praza de",
+    "vehicle": "private"
+  }
+},
+{
+  "type": "way",
+  "id": 1236386837,
+  "bounds": {
+    "minlat": 43.0095978,
+    "minlon": -7.5605757,
+    "maxlat": 43.0096874,
+    "maxlon": -7.5604199
+  },
+  "nodes": [
+    3759704358,
+    3759704370
+  ],
+  "geometry": [
+    { "lat": 43.0095978, "lon": -7.5605757 },
+    { "lat": 43.0096874, "lon": -7.5604199 }
+  ],
+  "tags": {
+    "alt_name": "A Castrexa;Guerrera castrexa",
+    "artist_name": "Yoe 33",
+    "artwork_type": "mural",
+    "name": "Copora",
+    "start_date": "2023",
+    "tourism": "artwork",
+    "website": "https://streetartcities.com/markers/cb60b754-c401-4c3d-8cd8-cafb8faf4e89"
+  }
+},
+{
+  "type": "way",
+  "id": 1313117037,
+  "bounds": {
+    "minlat": 43.0101019,
+    "minlon": -7.5586302,
+    "maxlat": 43.0101297,
+    "maxlon": -7.5585923
+  },
+  "nodes": [
+    3194876250,
+    12154442719,
+    12154442725,
+    12154442724,
+    12154442723,
+    12154442726,
+    12154442722,
+    12154442716,
+    12154442721,
+    12154442717,
+    12154442720,
+    12154442718,
+    3194876250
+  ],
+  "geometry": [
+    { "lat": 43.0101029, "lon": -7.5586037 },
+    { "lat": 43.0101074, "lon": -7.5585959 },
+    { "lat": 43.0101142, "lon": -7.5585923 },
+    { "lat": 43.0101213, "lon": -7.5585937 },
+    { "lat": 43.0101270, "lon": -7.5585998 },
+    { "lat": 43.0101297, "lon": -7.5586090 },
+    { "lat": 43.0101286, "lon": -7.5586188 },
+    { "lat": 43.0101241, "lon": -7.5586266 },
+    { "lat": 43.0101174, "lon": -7.5586302 },
+    { "lat": 43.0101102, "lon": -7.5586288 },
+    { "lat": 43.0101046, "lon": -7.5586226 },
+    { "lat": 43.0101019, "lon": -7.5586134 },
+    { "lat": 43.0101029, "lon": -7.5586037 }
+  ],
+  "tags": {
+    "amenity": "fountain",
+    "artwork_type": "sculpture",
+    "date": "1754",
+    "description": "Fuente Barroca construida a mediados del s. XVIII por el dominico Fray Francisco Izquierdo y Tavira. Preside todo el conjunto una estatua de San Vicente Ferrer en actitud de predicar",
+    "image": "http://esculturayarte.com/fotos/13104868560035.jpg",
+    "name": "Fonte de San Vicente",
+    "source": "http://esculturayarte.com/023451/Fuente-de-San-Vicente-en-Lugo.html",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "way",
+  "id": 1371876904,
+  "bounds": {
+    "minlat": 43.0079985,
+    "minlon": -7.5555850,
+    "maxlat": 43.0081205,
+    "maxlon": -7.5555084
+  },
+  "nodes": [
+    3759380264,
+    3759380279
+  ],
+  "geometry": [
+    { "lat": 43.0079985, "lon": -7.5555084 },
+    { "lat": 43.0081205, "lon": -7.5555850 }
+  ],
+  "tags": {
+    "artist_name": "Miguel Peralta",
+    "artwork_type": "mural",
+    "panoramax": "a16bde34-9d69-4491-bd1a-10f7d6276f73",
+    "tourism": "artwork"
+  }
+},
+{
+  "type": "way",
+  "id": 1413160456,
+  "bounds": {
+    "minlat": 43.0114368,
+    "minlon": -7.5571506,
+    "maxlat": 43.0115408,
+    "maxlon": -7.5571288
+  },
+  "nodes": [
+    4299278229,
+    983583597,
+    983583751
+  ],
+  "geometry": [
+    { "lat": 43.0114368, "lon": -7.5571506 },
+    { "lat": 43.0114966, "lon": -7.5571393 },
+    { "lat": 43.0115408, "lon": -7.5571288 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lanes": "1",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "oneway": "yes",
+    "sidewalk": "right",
+    "sorting_name": "Santo Domingo, Praza de",
+    "surface": "sett",
+    "vehicle": "destination"
+  }
+},
+{
+  "type": "way",
+  "id": 1413160457,
+  "bounds": {
+    "minlat": 43.0115408,
+    "minlon": -7.5571288,
+    "maxlat": 43.0118370,
+    "maxlon": -7.5565092
+  },
+  "nodes": [
+    983583751,
+    5536190800,
+    13717273211,
+    983583735
+  ],
+  "geometry": [
+    { "lat": 43.0115408, "lon": -7.5571288 },
+    { "lat": 43.0116323, "lon": -7.5569334 },
+    { "lat": 43.0116847, "lon": -7.5568370 },
+    { "lat": 43.0118370, "lon": -7.5565092 }
+  ],
+  "tags": {
+    "highway": "pedestrian",
+    "lit": "yes",
+    "name": "Praza de Santo Domingo",
+    "name:es": "Plaza de Santo Domingo",
+    "name:gl": "Praza de Santo Domingo",
+    "sorting_name": "Santo Domingo, Praza de",
+    "surface": "paving_stones",
+    "vehicle": "destination"
+  }
+}
+
+  ]
+}

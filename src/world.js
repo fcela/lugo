@@ -1,0 +1,81 @@
+// World queries: terrain height, wall-walk height, ramps, collision masks and street names.
+export const HALF = 2; // mask pixels per metre
+export class World {
+  constructor(d) {
+    const { terrain: T, ...rest } = d; Object.assign(this, rest); this.grid = T;
+    this.hs = Float32Array.from(T.h, v => v / 100);
+    this.rampSegs = d.ramps.map(r => {
+      const P = []; let L = 0; for (let i = 0; i < r.p.length; i += 2) { if (i) L += Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]); P.push([r.p[i], r.p[i + 1], L]); }
+      const a = this.terrain(P[0][0], P[0][1]), b = this.wallTop(P.at(-1)[0], P.at(-1)[1]);
+      return { ...r, len: L, pts: P.map(([x, z, l]) => [x, z, a + (b - a) * l / L]) };
+    });
+    this.streetGrid = new Map();
+    for (const r of d.roads) if (r.n) for (let i = 0; i < r.p.length - 2; i += 2) {
+      const s = { n: r.n, a: [r.p[i], r.p[i + 1]], b: [r.p[i + 2], r.p[i + 3]], r };
+      const n = Math.ceil(Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) / 20) + 1, seen = new Set();
+      for (let k = 0; k <= n; k++) { const key = this.cell(s.a[0] + (s.b[0] - s.a[0]) * k / n, s.a[1] + (s.b[1] - s.a[1]) * k / n); if (!seen.has(key)) { seen.add(key); (this.streetGrid.get(key) || this.streetGrid.set(key, []).get(key)).push(s); } }
+    }
+  }
+  cell(x, z) { return ((x + 4000) / 40 | 0) * 1000 + ((z + 4000) / 40 | 0); }
+  terrain(x, z) { // matches the triangulation of the terrain mesh
+    const T = this.grid, u = Math.max(0, Math.min(T.nx - 1.001, (x - T.x0) / T.step)), v = Math.max(0, Math.min(T.nz - 1.001, (z - T.z0) / T.step));
+    const i = u | 0, j = v | 0, fx = u - i, fz = v - j, h = this.hs, k = j * T.nx + i, a = h[k], b = h[k + 1], c = h[k + T.nx], d = h[k + T.nx + 1];
+    return fx + fz <= 1 ? a + fx * (b - a) + fz * (c - a) : d + (1 - fx) * (c - d) + (1 - fz) * (b - d);
+  }
+  wallTop(x, z) { // smooth average of nearby wall-walk heights, so towers and bends stay level
+    const L = this.wall.loop; let s = 0, t = 0, near = 1e12, nh = 0;
+    for (let i = 0; i < L.length; i++) { const d = (L[i][0] - x) ** 2 + (L[i][1] - z) ** 2; if (d < near) { near = d; nh = L[i][2]; } if (d < 2500) { const g = Math.exp(-d / 220); s += L[i][2] * g; t += g; } }
+    return t > 1e-6 ? s / t : nh;
+  }
+  px(x, z) { const B = this.bounds, i = (x - B.x0) * HALF | 0, j = (z - B.z0) * HALF | 0, n = B.size * HALF; return i < 0 || j < 0 || i >= n || j >= n ? -1 : (j * n + i) * 4; }
+  building(x, z) { const p = this.px(x, z); return p < 0 || this.mask[p] > 127; }
+  wallSolid(x, z) { const p = this.px(x, z); return p >= 0 && this.mask[p + 1] > 127; }
+  onWallArea(x, z) { const p = this.px(x, z); return p >= 0 && this.mask[p + 2] > 127; }
+  // Height a bike at ground height y would have at (x,z), or null when the move is blocked.
+  surface(x, z, y) {
+    const B = this.bounds; if (x < B.x0 + 12 || z < B.z0 + 12 || x > B.x0 + B.size - 12 || z > 1050) return null;
+    const up = y + .7; let best = null, high = false, under = false;
+    if (this.onWallArea(x, z)) { const h = this.wallTop(x, z); if (h <= up) { best = h; high = true; } }
+    if (!high) for (const r of this.rampSegs) for (let i = 1; i < r.pts.length; i++) {
+      const [ax, az, ah] = r.pts[i - 1], [bx, bz, bh] = r.pts[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+      if (Math.hypot(ax + dx * t - x, az + dz * t - z) < r.w / 2) { const h = ah + (bh - ah) * t; if (h > up) under = h < y + 2.2 || under; else if (best === null || h > best) best = h; }
+    }
+    if (!(under && best === null) && !this.wallSolid(x, z) && !this.building(x, z)) { const h = this.terrain(x, z); if (h <= up && (best === null || h > best)) best = h; }
+    if (best === null || best < y - 1) return null; // solid, or a drop behind a parapet
+    return best;
+  }
+  street(x, z) {
+    let best = null, bd = 26;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.streetGrid.get(this.cell(x + i * 40, z + j * 40)) || []) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(s.a[0] + dx * t - x, s.a[1] + dz * t - z); if (d < bd) { bd = d; best = { name: s.n, x: s.a[0] + dx * t, z: s.a[1] + dz * t, dir: Math.atan2(dx, dz), d }; } }
+    return best;
+  }
+}
+const path = (c, B, p, s = HALF) => { for (let i = 0; i < p.length; i += 2) c[i ? 'lineTo' : 'moveTo']((p[i] - B.x0) * s, (p[i + 1] - B.z0) * s); };
+export const gateRect = (g, w, d) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([s, t]) => [g.x - g.vz * w / 2 * s + g.vx * d / 2 * t, g.z + g.vx * w / 2 * s + g.vz * d / 2 * t]);
+const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c.getContext('2d', { willReadFrequently: true }); };
+export const isCar = k => /trunk|primary|secondary|tertiary|residential|living/.test(k);
+// Collision: R building, G wall at street level, B wall walk.
+export function collisionMask(d) {
+  const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.globalCompositeOperation = 'lighter';
+  const fill = (rs, col) => { c.beginPath(); for (const r of rs) { path(c, B, r); c.closePath(); } c.fillStyle = col; c.fill('evenodd'); };
+  for (const b of d.buildings) if (b.k !== 'r') fill(b.r, '#f00');
+  for (const p of d.wall.polys) fill(p, '#00ff00');
+  for (const g of d.gates) for (const s of [-1, 1]) { const o = (g.w + d.wall.pier) / 2 * s; fill([gateRect({ ...g, x: g.x - g.vz * o, z: g.z + g.vx * o }, d.wall.pier, g.d)], '#0f0'); }
+  fill([d.wall.outer, d.wall.inner], '#00f');
+  return c.getImageData(0, 0, n, n).data;
+}
+// Ground cover: R asphalt, G paving, B grass, black bare ground.
+export function coverMap(d) {
+  const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.lineJoin = c.lineCap = 'round';
+  const poly = (p, col) => { c.beginPath(); path(c, B, p); c.closePath(); c.fillStyle = col; c.fill(); };
+  const stroke = (r, w, col) => { c.beginPath(); path(c, B, r.p); c.lineWidth = w * HALF; c.strokeStyle = col; c.stroke(); };
+  c.beginPath(); path(c, B, d.wall.outer); c.closePath(); c.lineWidth = 22 * HALF; c.strokeStyle = '#00f'; c.stroke(); // lawn at the foot of the wall
+  poly(d.wall.outer, '#0f0');
+  for (const a of d.areas) if (a.k === 'grass' || a.k === 'wood' || a.k === 'pitch') poly(a.p, '#00f');
+  for (const a of d.areas) if (a.k === 'pave') poly(a.p, '#0f0'); else if (a.k === 'park') poly(a.p, '#f00');
+  const soft = r => /sand|compacted|gravel|dirt|ground|unpaved/.test(r.s) || r.k === 'track' || r.k === 'path', stone = r => /paving|sett|cobble/.test(r.s);
+  for (const r of d.roads) if (isCar(r.k)) stroke(r, r.w + 4.4, '#0f0');
+  for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service') stroke(r, r.w, soft(r) ? '#000' : '#0f0');
+  for (const r of d.roads) if (isCar(r.k) || r.k === 'service') stroke(r, r.w, stone(r) ? '#0f0' : '#f00');
+  return c.canvas;
+}

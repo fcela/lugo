@@ -1,0 +1,204 @@
+// Converts OpenStreetMap and IGN elevation data (data/raw) into public/world.json.
+// Coordinates: metres from ORIGIN, x east, z south, y altitude above sea level.
+import fs from 'node:fs';
+import pc from 'polygon-clipping';
+globalThis.window = globalThis.self = globalThis; // the straight-skeleton build only accepts a browser-like global
+const { SkeletonBuilder } = (await import('straight-skeleton')).default;
+await SkeletonBuilder.init();
+const RAW = new URL('../data/raw/', import.meta.url);
+const LAT0 = 43.0112, LON0 = -7.5575;
+const KX = 111320 * Math.cos(LAT0 * Math.PI / 180), KZ = 111100;
+const B = { x0: -920, z0: -920, size: 2048 };
+const osm = JSON.parse(fs.readFileSync(new URL('osm.json', RAW))).elements;
+const osm2 = JSON.parse(fs.readFileSync(new URL('osm2.json', RAW))).elements;
+const osm3 = JSON.parse(fs.readFileSync(new URL('osm3.json', RAW))).elements; // markets and public art
+const pt = a => [(a.lon - LON0) * KX, -(a.lat - LAT0) * KZ];
+const line = g => g.map(pt);
+const r1 = v => Math.round(v * 10) / 10;
+const flat = p => p.flatMap(q => [r1(q[0]), r1(q[1])]);
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+const open = r => same(r[0], r.at(-1)) ? r.slice(0, -1) : r;
+const area = r => { let s = 0; for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+const inside = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const centroid = r => { let x = 0, z = 0; for (const p of r) { x += p[0]; z += p[1]; } return [x / r.length, z / r.length]; };
+function rings(members, role) {
+  const segs = members.filter(m => m.role === role && m.geometry).map(m => line(m.geometry)); const out = [];
+  while (segs.length) {
+    let cur = segs.shift();
+    while (!same(cur[0], cur.at(-1))) {
+      const i = segs.findIndex(s => same(s[0], cur.at(-1)) || same(s.at(-1), cur.at(-1)));
+      if (i < 0) break;
+      let s = segs.splice(i, 1)[0]; if (!same(s[0], cur.at(-1))) s = s.reverse();
+      cur = cur.concat(s.slice(1));
+    }
+    if (same(cur[0], cur.at(-1)) && cur.length > 3) out.push(open(cur));
+  }
+  return out;
+}
+
+// ---- elevation
+const asc = fs.readFileSync(new URL('dem.asc', RAW), 'latin1').split('\n');
+const h0 = asc.findIndex(l => l.startsWith('ncols'));
+const hd = Object.fromEntries(asc.slice(h0, h0 + 5).map(l => l.trim().split(/\s+/)).map(([k, v]) => [k, +v]));
+let dem = Float32Array.from(asc.slice(h0 + 5, h0 + 5 + hd.nrows).flatMap(l => l.trim().split(/\s+/).map(Number)));
+if (dem.length !== hd.ncols * hd.nrows) throw new Error('elevation grid size mismatch');
+{ // the source is partly quantised to whole metres; a small blur removes the steps
+  const W = hd.ncols, H = hd.nrows, k = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => Math.exp(-i * i / 6));
+  for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const o = new Float32Array(dem.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let s = 0, w = 0;
+      for (let i = -4; i <= 4; i++) { const X = x + dx * i, Y = y + dy * i; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; s += dem[Y * W + X] * k[i + 4]; w += k[i + 4]; }
+      o[y * W + x] = s / w;
+    } dem = o;
+  }
+}
+const demAt = (x, z) => {
+  const u = (x / KX + LON0 - hd.xllcorner) / hd.cellsize - .5, v = hd.nrows - .5 - (LAT0 - z / KZ - hd.yllcorner) / hd.cellsize;
+  const i = Math.max(0, Math.min(hd.ncols - 2, Math.floor(u))), j = Math.max(0, Math.min(hd.nrows - 2, Math.floor(v)));
+  const a = Math.max(0, Math.min(1, u - i)), b = Math.max(0, Math.min(1, v - j)), W = hd.ncols;
+  return (dem[j * W + i] * (1 - a) + dem[j * W + i + 1] * a) * (1 - b) + (dem[(j + 1) * W + i] * (1 - a) + dem[(j + 1) * W + i + 1] * a) * b;
+};
+const T = { x0: -1176, z0: -1144, step: 8, nx: 321, nz: 305 };
+T.h = []; for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) T.h.push(Math.round(demAt(T.x0 + i * 8, T.z0 + j * 8) * 100));
+
+// ---- wall
+const wallRel = osm.find(e => e.id === 1225220), loopWay = osm.find(e => e.id === 27067688);
+const loop = open(line(loopWay.geometry));
+const big = rs => rs.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)))[0];
+const wOuter = big(rings(wallRel.members, 'outer')), wInner = big(rings(wallRel.members, 'inner'));
+const WALL_H = 10;
+const loopDense = []; // 4 m samples of the walk on top
+for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let k = 0; k < n; k++) loopDense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
+const base = loopDense.map(p => demAt(...p)), N = base.length;
+const tops = base.map((_, i) => { let s = 0, w = 0; for (let k = -16; k <= 16; k++) { const g = Math.exp(-k * k / 100); s += base[(i + k + N) % N] * g; w += g; } return s / w + WALL_H; });
+const inWall = p => inside(p, wOuter) && !inside(p, wInner);
+// Opening width and height in metres are visual estimates; positions and directions come from the map.
+const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [4.4, 5.4], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 6.8], 'Porta Miñá': [3.8, 5.2], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 5.6] };
+const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
+  const p = e.geometry ? centroid(open(line(e.geometry))) : pt(e);
+  let best, bd = 1e9;
+  for (const w of osm) if (w.type === 'way' && w.tags?.tunnel === 'building_passage') { const g = line(w.geometry), d = Math.min(...g.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))); if (d < bd) { bd = d; best = g; } }
+  let vx = best.at(-1)[0] - best[0][0], vz = best.at(-1)[1] - best[0][1]; const l = Math.hypot(vx, vz); vx /= l; vz /= l;
+  const m = [(best[0][0] + best.at(-1)[0]) / 2, (best[0][1] + best.at(-1)[1]) / 2];
+  const [w, h] = SIZE[e.tags.name]; let a = 0, b = 0; // extent of wall along the passage
+  for (let u = -w / 2 - 1; u <= w / 2 + 1; u += .5) for (let t = -14; t <= 14; t += .25) if (inWall([m[0] - vz * u + vx * t, m[1] + vx * u + vz * t])) { a = Math.min(a, t); b = Math.max(b, t); }
+  a -= .35; b += .35;
+  return { name: e.tags.name, x: r1(m[0] + vx * (a + b) / 2), z: r1(m[1] + vz * (a + b) / 2), vx: +vx.toFixed(4), vz: +vz.toFixed(4), d: r1(b - a), w, h, date: e.tags.start_date };
+});
+const rect = (g, w, d) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [g.x - g.vz * w / 2 * s + g.vx * d / 2 * t, g.z + g.vx * w / 2 * s + g.vz * d / 2 * t]);
+const PIER = 1.4;
+const wallPolys = pc.difference([[wOuter, wInner]], ...gates.map(g => [rect(g, g.w + PIER * 2, g.d + 1)])).map(p => p.map(r => flat(open(r))));
+const loopIds = new Set(loopWay.nodes);
+const ramps = osm.filter(e => e.type === 'way' && e.tags?.highway && e.id !== 27067688 && e.id !== 453354485 && e.nodes.some(n => loopIds.has(n)) && (e.tags.highway === 'steps' || /ampa/.test(e.tags.name || '') || e.id === 453354486)).map(e => {
+  let g = line(e.geometry); if (loopIds.has(e.nodes[0])) g = g.reverse();
+  return { steps: e.tags.highway === 'steps' ? 1 : 0, p: flat(g), w: e.tags.highway === 'steps' ? 2.4 : 4 };
+});
+
+// ---- buildings
+const cx = p => p[0] > B.x0 + 4 && p[0] < B.x0 + B.size - 4 && p[1] > B.z0 + 4 && p[1] < B.z0 + B.size - 4;
+const raw = [], parts = [], places = [];
+const HGT = { church: 11, cathedral: 13, chapel: 6, roof: 4, shed: 3, garage: 3, train_station: 8 };
+for (const e of osm) {
+  const t = e.tags || {}; if (!t.building && !t['building:part']) continue; if (e.id === 1225220 || t.building === 'ruins' || t.building === 'no') continue;
+  const outs = e.type === 'way' ? [open(line(e.geometry))] : rings(e.members, 'outer'), ins = e.type === 'way' ? [] : rings(e.members, 'inner');
+  for (const o of outs) {
+    if (o.length < 3 || !cx(centroid(o)) || Math.abs(area(o)) < 4) continue;
+    const lv = parseFloat(t['building:levels']) || 0; let h = parseFloat(t.height) || lv * 3;
+    const sacred = /church|cathedral|chapel/.test(t.building || '') || t.amenity === 'place_of_worship';
+    if (sacred) h = Math.max(h, Math.abs(area(o)) > 150 ? HGT.church : 5);
+    if (e.id === 8010910) h = 12; if (e.id === 18129612) h = 9.6; if (e.id === 84660936) h = 8;
+    if (!h) h = HGT[t.building] || (Math.abs(area(o)) < 25 ? 3 : 7);
+    const k = sacred ? 'c' : e.id === 18129612 ? 't' : /warehouse|industrial|garage|shed|supermarket/.test(t.building || '') ? 'w' : t.building === 'roof' ? 'r' : 'h';
+    const b = { h: k === 'w' || h < 4 ? Math.max(h, 3) : h + .8, k, o, ins: ins.filter(i => inside(i[0], o)), id: e.id, mat: t['building:material'] };
+    (t['building:part'] && !t.building ? parts : raw).push(b);
+    if (t.name && t.name !== 'Caritas' && t.brand !== 'Caritas' && (sacred || t.historic || t.amenity === 'townhall')) places.push({ name: t.name, p: centroid(o), d: Math.sqrt(Math.abs(area(o))) * .6 + 12 });
+  }
+}
+const grid = new Map(), key = (x, z) => (x >> 5) + ',' + (z >> 5);
+parts.forEach(p => { const k = key(...centroid(p.o)); grid.has(k) ? grid.get(k).push(p) : grid.set(k, [p]); });
+const buildings = []; let clipped = 0;
+let roofs = 0;
+const tidy = r => { // drop duplicate and collinear vertices
+  let o = r.map(p => p.map(r1)), n;
+  do { n = o.length; o = o.filter((p, i) => { if (o.length < 4) return true; const a = o[(i + o.length - 1) % o.length], b = o[(i + 1) % o.length]; if (Math.hypot(p[0] - a[0], p[1] - a[1]) < .3) return false; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l > .12 || i % 2; }); } while (o.length < n);
+  return o;
+};
+const wind = (r, ccw) => (area(r) > 0) === ccw ? r : r.slice().reverse();
+const skeleton = (rs, max) => { // hipped roof: faces of the straight skeleton, third value is distance from the eave
+  let s; try { s = SkeletonBuilder.buildFromPolygon(rs.map(r => [...r, r[0]])); } catch { return; }
+  if (!s || !s.vertices.length) return; const t = Math.max(...s.vertices.map(v => v[2])); if (t > max || !(t > 0)) return;
+  return { v: s.vertices.flatMap(v => v.map(r1)), p: s.polygons };
+};
+const emit = (b, r) => {
+  r = r.map((q, i) => wind(tidy(q), i === 0)).filter(q => q.length > 2 && Math.abs(area(q)) > 1); if (!r.length) return;
+  const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k === 'h' ? 9 : 14) : null;
+  if (roof) roofs++;
+  buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }) });
+};
+for (const b of raw) {
+  const xs = b.o.map(p => p[0]), zs = b.o.map(p => p[1]), hit = [];
+  for (let i = (Math.min(...xs) >> 5); i <= (Math.max(...xs) >> 5); i++) for (let j = (Math.min(...zs) >> 5); j <= (Math.max(...zs) >> 5); j++) for (const p of grid.get(i + ',' + j) || []) if (inside(centroid(p.o), b.o) && Math.abs(p.h - b.h) > .5) hit.push(p);
+  if (!hit.length || b.id === 8010910 || b.id === 84660936) { emit(b, [b.o, ...b.ins]); continue; }
+  try { for (const p of pc.difference([[b.o, ...b.ins]], ...hit.map(p => [p.o]))) if (Math.abs(area(open(p[0]))) > 3) emit(b, p.map(open)); clipped++; } catch { emit(b, [b.o, ...b.ins]); }
+}
+parts.forEach(p => emit({ ...p, k: 'h' }, [p.o, ...p.ins]));
+
+// ---- streets and ground cover
+const WID = { trunk: 11, trunk_link: 6, primary: 10, secondary: 9, tertiary: 7, tertiary_link: 5, residential: 6, living_street: 5, pedestrian: 5, service: 4, cycleway: 2.4, footway: 2, path: 1.6, track: 3, steps: 2.4 };
+const roads = [], areas = [];
+const near = p => p[0] > B.x0 - 60 && p[0] < B.x0 + B.size + 60 && p[1] > B.z0 - 60 && p[1] < B.z0 + B.size + 60;
+for (const e of osm) {
+  const t = e.tags || {}; if (e.type !== 'way' || !e.geometry) continue; const g = line(e.geometry); if (!g.some(near)) continue;
+  const closed = same(g[0], g.at(-1));
+  if (t.highway && !(closed && t.area === 'yes')) {
+    if (e.id === 27067688 || (+t.layer >= 1 && t.highway === 'footway')) continue;
+    if (+t.layer < 0 || t.tunnel === 'yes') continue;
+    const lanes = +t.lanes || 0;
+    roads.push({ k: t.highway, w: Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
+  } else if (closed) {
+    const k = t.highway ? 'pave' : t.natural === 'water' || t.amenity === 'fountain' ? 'water' : /wood|scrub/.test(t.natural) || t.landuse === 'forest' ? 'wood' : /grass|meadow|orchard|farmland|greenfield/.test(t.landuse) || /park|garden|dog_park/.test(t.leisure) ? 'grass' : t.leisure === 'pitch' || t.leisure === 'playground' ? 'pitch' : null;
+    if (k && !t.building) areas.push({ k, p: flat(open(g)) });
+  }
+}
+for (const e of osm2) if (e.type === 'way' && (e.tags.place === 'square' || e.tags.amenity === 'parking') && !e.tags.building && !/underground|multi/.test(e.tags.parking || '')) areas.push({ k: e.tags.place ? 'pave' : 'park', p: flat(open(line(e.geometry))) });
+const trees = osm.filter(e => e.type === 'node' && e.tags?.natural === 'tree').map(e => [...pt(e), 0]);
+const footprints = new Map(); buildings.forEach(b => { const o = []; for (let i = 0; i < b.r[0].length; i += 2) o.push([b.r[0][i], b.r[0][i + 1]]); const k = key(...centroid(o)); footprints.has(k) ? footprints.get(k).push(o) : footprints.set(k, [o]); });
+const built = p => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of footprints.get(((p[0] >> 5) + i) + ',' + ((p[1] >> 5) + j)) || []) if (inside(p, o)) return true; return false; };
+for (const a of areas.filter(a => a.k === 'wood')) {
+  const o = []; for (let i = 0; i < a.p.length; i += 2) o.push([a.p[i], a.p[i + 1]]);
+  const xs = o.map(p => p[0]), zs = o.map(p => p[1]);
+  for (let x = Math.min(...xs); x < Math.max(...xs); x += 7) for (let z = Math.min(...zs); z < Math.max(...zs); z += 7) { const p = [x + rnd() * 5, z + rnd() * 5]; if (inside(p, o) && cx(p) && !built(p)) trees.push([...p, 1]); }
+}
+const nodes = f => [...osm, ...osm2].filter(e => e.type === 'node' && f(e.tags || {})).map(pt).filter(cx).map(p => p.map(r1));
+const shops = osm2.filter(e => e.type === 'node' && (e.tags.shop || /cafe|bar|restaurant|pharmacy|bank/.test(e.tags.amenity || ''))).map(e => [...pt(e).map(r1), e.tags.amenity === 'pharmacy' ? 1 : /cafe|bar|restaurant/.test(e.tags.amenity || '') ? 2 : 0]).filter(cx);
+
+// ---- monuments and street furniture at their mapped positions
+const props = [];
+for (const e of osm) {
+  const t = e.tags || {}, c = e.type === 'node' ? pt(e) : e.geometry && e.type === 'way' ? centroid(open(line(e.geometry))) : null; if (!c || !cx(c) || c[1] > 1040) continue;
+  const k = t.historic === 'wayside_cross' ? 'cross' : t.leisure === 'bandstand' ? 'bandstand' : t.amenity === 'fountain' ? 'fountain' : t.name === 'Unesco' ? 'obelisk' : t.memorial === 'statue' || t.memorial === 'bust' ? 'statue' : /stele|stone/.test(t.memorial || '') ? 'stele' : /Miliario/.test(t.description || '') ? 'stele' : null;
+  if (k) props.push([k, ...c.map(r1), e.type === 'way' ? r1(Math.sqrt(Math.abs(area(open(line(e.geometry)))) / Math.PI)) : 0]);
+}
+
+const ART = { 296979760: ['eagle', 'Monumento ao Bimilenario'], 3255914454: ['augustus', 'Augusto e Paulo Fabio Máximo'], 3255914456: ['peludez', 'Familia Pelúdez'] };
+for (const e of osm3) {
+  if (e.type !== 'node' || e.tags?.tourism !== 'artwork' || !cx(pt(e))) continue; const p = pt(e), a = ART[e.id];
+  if (a) { props.push([a[0], ...p.map(r1), 0]); places.push({ name: a[1], p, d: 12 }); }
+  else if (!props.some(q => Math.hypot(q[1] - p[0], q[2] - p[1]) < 3)) props.push([/statue|bust/.test(e.tags.artwork_type || '') || /Romano|polbeira|Pimentel|Bimilenaria/.test(e.tags.name || '') ? 'statue' : 'stele', ...p.map(r1), 0]);
+}
+places.push({ name: 'Praza de Abastos', p: [-39, -81.5], d: 34 });
+
+// ---- places to find
+const seen = new Set();
+for (const e of osm) if (/ruins|memorial/.test(e.tags?.historic) && /Romano|Romana|Unesco/.test(e.tags.name || '') && e.tags.memorial !== 'plaque') places.push({ name: e.tags.name === 'Unesco' ? 'Obelisco da UNESCO' : e.tags.name, p: e.geometry ? centroid(line(e.geometry)) : pt(e), d: 14 });
+for (const e of osm2) if (/^Praza (do Campo|de Santa María|da Soidade)$/.test(e.tags?.name || '') && e.tags.place) places.push({ name: e.tags.name, p: centroid(open(line(e.geometry))), d: 16 });
+const mz = roads.filter(r => r.n === 'Praza Maior'); if (mz.length) { const q = mz.flatMap(r => r.p); let x = 0, z = 0; for (let i = 0; i < q.length; i += 2) { x += q[i]; z += q[i + 1]; } places.push({ name: 'Praza Maior', p: [x / q.length * 2, z / q.length * 2], d: 30 }); }
+const finds = places.filter(p => cx(p.p) && p.p[1] < 1060 && !seen.has(p.name) && seen.add(p.name)).map(p => ({ name: p.name, x: r1(p.p[0]), z: r1(p.p[1]), d: r1(p.d) }));
+
+const world = { bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, props, finds };
+fs.writeFileSync(new URL('../public/world.json', import.meta.url), JSON.stringify(world));
+console.log({ buildings: buildings.length, clipped, roofs, roads: roads.length, areas: areas.length, trees: world.trees.length, wallPolys: wallPolys.length, crossings: world.crossings.length, lamps: world.lamps.length, benches: world.benches.length, props: props.length, shops: shops.length, MB: (fs.statSync(new URL('../public/world.json', import.meta.url)).size / 1e6).toFixed(2) });
+console.log(gates.map(g => `${g.name} ${g.x},${g.z} depth ${g.d}`).join('\n')); console.log(finds.map(f => `${f.name} ${f.x},${f.z}`).join('\n')); console.log(ramps.map(r => r.steps + ' ' + r.p.join(',')).join('\n'));
+console.log('Praza Maior ways', mz.map(r => r.p.map(Math.round).join(',')));

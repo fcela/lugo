@@ -1,0 +1,22 @@
+{
+  "name": "lugo-ride",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "data": "node scripts/build-world.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node test/ui.mjs && node test/ride.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1",
+    "polygon-clipping": "^0.15.7",
+    "straight-skeleton": "^3.0.0",
+    "vite": "^8.4.6"
+  }
+}
