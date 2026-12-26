@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeMaterials } from './textures.js';
 import { tex, gain, size, mean, surface, models } from './assets.js';
+import { art } from './style.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
 import { lod, nearInstances } from './pool.js';
@@ -61,25 +62,26 @@ function terrain(scene, w, d) {
   const cover = new THREE.CanvasTexture(coverMap(d)); cover.flipY = false; cover.anisotropy = 8;
   const B = d.bounds, mat = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .5 });
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { cover: { value: cover }, wet }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
+    Object.assign(s.uniforms, { cover: { value: cover }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
+      vec3 ts(sampler2D t, vec2 u, float b){ return uArt > 0.001 ? mix(texture2D(t, u).rgb, texture2D(t, u, b).rgb, uArt * .9) : texture2D(t, u).rgb; }
       float cellRnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       // Granite slabs half a metre deep and about a metre long, laid in rows with staggered joints, as in the streets of the old town.
       vec3 slabs(vec2 p, vec3 grain, out vec2 slope){ float row = floor(p.y / .5), len = .8 + .35 * cellRnd(vec2(row, 3.)), x = p.x / len + cellRnd(vec2(row, 9.)); vec2 id = vec2(floor(x), row), q = vec2(fract(x) * len, fract(p.y / .5) * .5), d = min(q, vec2(len, .5) - q); vec2 fw = fwidth(p); float px = max(fw.x, fw.y), wide = .007 + px * .5, j = (1. - smoothstep(wide * .5, wide * 1.5, min(d.x, d.y))) * min(1., .009 / wide);
-        slope = (texture2D(nD, p / 1.1).xy * 2. - 1.) * .16; float tone = cellRnd(id), stain = texture2D(tD, p / 9.).g; return vec3(.29, .287, .278) * (.84 + .26 * tone) * mix(1., dot(grain, vec3(.333)), .35) * (.88 + .3 * stain) * (1. - .62 * j); }`)
+        slope = (texture2D(nD, p / 1.1).xy * 2. - 1.) * .16; float tone = cellRnd(id), stain = texture2D(tD, p / 9.).g; return vec3(.29, .287, .278) * (.84 + .26 * tone) * mix(1., dot(grain, vec3(.333)), .35 * (1. - uArt * .75)) * (.88 + .3 * stain) * (1. - mix(.62, .26, uArt) * j); }`)
       .replace('#include <map_fragment>', `
         vec3 m = texture2D(cover, (vW - vec2(${B.x0}.,${B.z0}.)) / ${B.size}.).rgb; float e = clamp(fwidth(vW.x)+fwidth(vW.y), .06, .5);
         float macro = .72 + .56 * texture2D(tD, vW / 71.).g / ${mean.gravel} * .5;
         vec2 uA = vW / 3., uP = vW / 2.4, uG = vW / 2.6, uD = vW / 2.6;
         float kG = smoothstep(.5-e, .5+e, m.b) * (1. - smoothstep(.5, .8, max(m.r, m.g))), kS = smoothstep(.5, .7, min(m.g, m.b)), kC = smoothstep(.5, .7, min(m.r, m.b)), kP = smoothstep(.5-e, .5+e, m.g + m.r), kA = smoothstep(.5-e, .5+e, m.r);
-        vec3 col = texture2D(tD, uD).rgb * gD; gN = texture2D(nD, uD).rgb;
-        col = mix(col, mix(texture2D(tG, uG).rgb, texture2D(tG, uG * .37 + .2).rgb, .4) * gG * vec3(1., 1., .85) * (.6 + .8 * texture2D(tG, vW / 47.).g / ${mean.grass} * .5), kG); gN = mix(gN, texture2D(nG, uG).rgb, kG);
-        vec2 sl; vec3 stone = slabs(vW, texture2D(tA, vW / 1.3).rgb / ${mean.asphalt}, sl);
-        stone = mix(stone, texture2D(tP, uP).rgb * gP * vec3(.80, .82, .85), kS); // small setts
+        vec3 col = ts(tD, uD, 5.2) * gD; gN = texture2D(nD, uD).rgb;
+        col = mix(col, mix(ts(tG, uG, 5.4), ts(tG, uG * .37 + .2, 5.0), .4) * gG * vec3(1., 1., .85) * (.6 + .8 * texture2D(tG, vW / 47.).g / ${mean.grass} * .5), kG); gN = mix(gN, texture2D(nG, uG).rgb, kG);
+        vec2 sl; vec3 stone = slabs(vW, ts(tA, vW / 1.3, 5.5) / ${mean.asphalt}, sl);
+        stone = mix(stone, ts(tP, uP, 4.4) * gP * vec3(.80, .82, .85), kS); // small setts
         col = mix(col, stone, kP); gN = mix(gN, vec3(sl * .5 + .5, .78), kP);
-        col = mix(col, mix(texture2D(tA, uA).rgb, texture2D(tA, uA * .31 + .4).rgb, .35) * gA, kA); gN = mix(gN, texture2D(nA, uA).rgb, kA);
-        { vec2 cj = abs(fract(vW / 4.) - .5) * 4.; float jw = .012 + fwidth(vW.x) + fwidth(vW.y); float cjn = (1. - smoothstep(0., jw, 2. - max(cj.x, cj.y))) * min(1., .03 / jw); col = mix(col, vec3(.40, .39, .37) * (.75 + .25 * texture2D(tA, uA).g / ${mean.asphalt}) * (1. - .5 * cjn), kC); } // concrete cast in four-metre bays
+        col = mix(col, mix(ts(tA, uA, 5.8), ts(tA, uA * .31 + .4, 5.4), .35) * gA, kA); gN = mix(gN, texture2D(nA, uA).rgb, kA);
+        { vec2 cj = abs(fract(vW / 4.) - .5) * 4.; float jw = .012 + fwidth(vW.x) + fwidth(vW.y); float cjn = (1. - smoothstep(0., jw, 2. - max(cj.x, cj.y))) * min(1., .03 / jw); col = mix(col, vec3(.40, .39, .37) * (.75 + .25 * ts(tA, uA, 5.5).g / ${mean.asphalt}) * (1. - .5 * cjn), kC); } // concrete cast in four-metre bays
         float gutter = smoothstep(.3, .5, m.r) * (1. - smoothstep(.6, .95, m.r)) * step(.02, m.r); col *= 1. - .3 * gutter;
         gRain = wet * smoothstep(.3, .7, m.g + m.r) * smoothstep(.36, .6, texture2D(tD, vW / 23.).g + .15 * m.r); gN = mix(gN, vec3(.5, .5, .1), gRain * .85);
         diffuseColor.rgb = col * macro * mix(1., .55, wet);`)

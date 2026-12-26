@@ -1,6 +1,7 @@
 // Photographed surface materials (Poly Haven, CC0) and baked models.
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { art } from './style.js';
 const base = import.meta.env.BASE_URL, TL = { // images are decoded off the main thread
   async loadAsync(url, flip = true) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); const im = await createImageBitmap(await r.blob(), { imageOrientation: flip ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.needsUpdate = true; return t; }
 };
@@ -17,8 +18,12 @@ export function surface(name, { unit = 1, tint, bump = 1, ...o } = {}) {
   const r = unit / size[name], rep = t => { const c = t.clone(); c.repeat.set(r, r); return c; }, n = rep(tex[name].n);
   const m = new THREE.MeshStandardMaterial({ map: rep(tex[name].c), normalMap: n, roughnessMap: n, color: gain[name].clone(), vertexColors: true, ...o }); m.normalScale.setScalar(bump); if (tint) m.color.multiply(new THREE.Color(tint)); m.userData.name = name;
   m.onBeforeCompile = s => {
+    s.uniforms.uArt = art;
+    const bias = { asphalt: 5.5, grass: 5.2, gravel: 5.2, plaster: 5.0, plain: 4.5, slate: 4.5, clay: 4.4, ashlar: 4.2, rubble: 4.6, wall: 4.6, pave: 4.2, brick: 4.2, bark: 4.8 }[name] || 4.5;
     s.fragmentShader = `#define MEAN ${mean[name]}\n#ifdef USE_COLOR\n#define TINT (vColor.rgb / max(.05, dot(vColor.rgb, vec3(.3, .6, .1))))\n#else\n#define TINT vec3(1.)\n#endif\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      { float a = texture2D(map, vMapUv * .137 + .31).g, b = texture2D(map, vMapUv * .041).g; diffuseColor.rgb *= clamp(.72 + .55 * (a + b) / (2. * MEAN) * .5, .75, 1.25); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .6, .1)) * vec3(1.04, 1., .93) * TINT, ${(GREY[name] || 0).toFixed(2)}); }`)
+      { float a = texture2D(map, vMapUv * .137 + .31).g, b = texture2D(map, vMapUv * .041).g;
+        if (uArt > 0.001) { vec3 sharpT = texture2D(map, vMapUv).rgb; vec3 softT = texture2D(map, vMapUv, ${bias.toFixed(1)}).rgb; diffuseColor.rgb *= clamp(mix(vec3(1.), (softT + .04) / (sharpT + .04), uArt * .84), .45, 2.2); }
+        diffuseColor.rgb *= clamp(.72 + .55 * (a + b) / (2. * MEAN) * .5, .75, 1.25); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .6, .1)) * vec3(1.04, 1., .93) * TINT, ${(GREY[name] || 0).toFixed(2)}); }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;/, 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy)));'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).b;');
   }; m.customProgramCacheKey = () => 'surface' + name; return m;
