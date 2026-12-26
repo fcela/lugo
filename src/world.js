@@ -97,7 +97,7 @@ export function coverMap(d) {
   poly(d.wall.outer, '#0f0');
   for (const a of d.areas) if (a.k === 'earth') poly(a.p, '#000');
   for (const a of d.areas) if (a.k === 'grass' || a.k === 'wood' || a.k === 'pitch') poly(a.p, '#00f');
-  for (const a of d.areas) if (a.k === 'pave') poly(a.p, '#0f0'); else if (a.k === 'park') poly(a.p, '#f00');
+  for (const a of d.areas) if (a.k === 'pave') poly(a.p, '#0f0'); else if (/park|court|yard/.test(a.k)) poly(a.p, '#f00');
   const soft = r => /sand|compacted|gravel|dirt|ground|unpaved/.test(r.s) || r.k === 'track' || r.k === 'path', sett = r => /sett|cobble|pebble/.test(r.s), top = r => sett(r) ? '#0ff' : /paving/.test(r.s) ? '#0f0' : /concrete/.test(r.s) ? '#f0f' : '#f00';
   for (const r of d.roads) if (r.e) sides(r, r.e, r.k === 'pedestrian' && sett(r) ? '#0ff' : '#0f0');
   for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service' && !(r.e && !soft(r))) stroke(r, r.w, soft(r) ? '#000' : sett(r) ? '#0ff' : '#0f0');

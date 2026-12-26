@@ -124,7 +124,6 @@
 45 nG r W
 47 nG @16 ss WW WW
 48 nG l l
-942 sG ss WW WW WW
 2064 wG ds GG GG gg
 2065 sG s gg bb
 2082 wG ds bb GG WW
@@ -287,7 +286,6 @@
 4582 sG ll WW WW
 4736 yG d W
 6540 gG @16 ss mMm mMm
-7544 sG ss WW WW WW
 7718 sG ss ww ww
 2099 sG ss GGG GGG GGG
 2383 nG ss mm mm mm
@@ -369,3 +367,7 @@
 3755 gg dr www
 3744 wG sd wbw
 3489 bG ss bwbwbw bwbwbw bwbwbw aaaaaa
+942 G GG mm mm mm mm
+7544 G GG mm mm mm mm
+1336 wG lll www wbw aaa
+7590 wG rs mM mM mM mM
