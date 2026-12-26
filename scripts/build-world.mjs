@@ -144,7 +144,7 @@ const skeleton = (rs, max) => { // hipped roof: faces of the straight skeleton, 
 };
 const emit = (b, r) => {
   r = r.map((q, i) => wind(tidy(q), i === 0)).filter(q => q.length > 2 && Math.abs(area(q)) > 1); if (!r.length) return;
-  const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k === 'h' ? 9 : 14) : null;
+  const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k !== 'h' ? 14 : inside(r[0][0], wInner) ? 22 : 9) : null;
   if (roof) roofs++;
   buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }), ...(OWN.has(b.id) && { own: 1 }), ...(BARE.has(b.id) && { bare: BARE.get(b.id) }) });
 };
@@ -155,6 +155,10 @@ for (const b of raw) {
   try { for (const p of pc.difference([[b.o, ...b.ins]], ...hit.map(p => [p.o]))) if (Math.abs(area(open(p[0]))) > 3) emit(b, p.map(open)); clipped++; } catch { emit(b, [b.o, ...b.ins]); }
 }
 parts.forEach(p => emit({ ...p, k: 'h' }, [p.o, ...p.ins]));
+
+{ // Círculo das Artes: the land register cuts it into four parts of different heights; landmarks.js models it as one building
+  const o = wind(tidy(open(line(osm.find(e => e.id === 1323218518).geometry))), true), mine = buildings.filter(b => { const q = b.r[0], p = []; for (let i = 0; i < q.length; i += 2) p.push([q[i], q[i + 1]]); return b.k === 'h' && inside(centroid(p), o); }).sort((a, b) => Math.abs(area(open(b.r[0].reduce((l, v, i) => (i % 2 ? l.at(-1).push(v) : l.push([v]), l), [])))) - Math.abs(area(open(a.r[0].reduce((l, v, i) => (i % 2 ? l.at(-1).push(v) : l.push([v]), l), [])))));
+  if (mine.length < 2) throw new Error('Círculo das Artes not found'); for (const b of mine) { delete b.roof; b.own = 1; } const b = mine[0]; delete b.own; b.r = [flat(o)]; b.h = 10.4; b.bare = { at: [58, 224], h: 10.4, c: '#b4c3b0', open: 1 }; }
 
 // ---- streets and ground cover
 const WID = { trunk: 11, trunk_link: 6, primary: 10, secondary: 9, tertiary: 7, tertiary_link: 5, residential: 6, living_street: 5, pedestrian: 5, service: 4, cycleway: 2.4, footway: 2, path: 1.6, track: 3, steps: 2.4 };

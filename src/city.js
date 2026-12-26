@@ -156,8 +156,9 @@ function buildings(bt, w, d, fc, specs) {
       const sb = bt.get('slate', ax, az); bt.tri(sb, [ax, top + .06, az], [bx, top + .06, bz], [Z[0], top + .03, Z[1]], [0, 0], [L / 5, 0], [L / 5, .08], WHITE, [0, 1, 0]); bt.tri(sb, [ax, top + .06, az], [Z[0], top + .03, Z[1]], [A[0], top + .03, A[1]], [0, 0], [L / 5, .08], [0, .08], WHITE, [0, 1, 0]);
     }
     if (b.roof && b.k === 'h' && b.h > 5) { const V = b.roof.v, ks = []; for (let i = 0; i < V.length; i += 3) if (V[i + 2] > 1.2) ks.push(i); if (ks.length && R() < .75) { const k = pick(ks), x = V[k] + .3, z = V[k + 1] + .3, y = top + V[k + 2] * .4, r = [x - .35, z - .3, x + .35, z - .3, x + .35, z + .3, x - .35, z + .3]; for (let i = 0; i < 8; i += 2) bt.wall('blank', r[i], r[i + 1], r[(i + 2) % 8], r[(i + 3) % 8], y, y, y + 1.5, y + 1.5, 0, .1, 0, .2, [.85, .8, .74]); bt.cap('flat', [r], () => y + 1.5, [.4, .38, .36]); } }
+    if (b.bare?.open) continue; // its roof is modelled in landmarks.js
     if (b.roof) {
-      const V = b.roof.v, rm = !old && r > .6 ? 'clay' : 'slate', sl = b.k === 'c' ? .75 : .52, col = [1, 1, 1].map(() => .86 + r * .28), at = k => [V[k * 3], top + V[k * 3 + 2] * sl, V[k * 3 + 1]];
+      const V = b.roof.v, rm = !old && r > .6 ? 'clay' : 'slate', sl = b.k === 'c' ? .75 : Math.min(.52, 4.7 / V.reduce((a, v, i) => i % 3 === 2 && v > a ? v : a, 1)), col = [1, 1, 1].map(() => .86 + r * .28), at = k => [V[k * 3], top + V[k * 3 + 2] * sl, V[k * 3 + 1]];
       for (const f of b.roof.p) {
         let ei = 0; for (let i = 0; i < f.length; i++) if (V[f[i] * 3 + 2] === 0 && V[f[(i + 1) % f.length] * 3 + 2] === 0) ei = i;
         const E = at(f[ei]), F = at(f[(ei + 1) % f.length]), l = Math.hypot(F[0] - E[0], F[2] - E[2]) || 1, dx = (F[0] - E[0]) / l, dz = (F[2] - E[2]) / l;
