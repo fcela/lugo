@@ -1,0 +1,46 @@
+// Photographed surface materials (Poly Haven, CC0) and baked models.
+import * as THREE from 'three';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+const base = import.meta.env.BASE_URL, TL = new THREE.TextureLoader();
+// average colour of each photo and the colour it should average to in Lugo, both sRGB
+const SURF = { asphalt: [[90, 89, 84], [98, 98, 97], 3], pave: [[113, 95, 79], [152, 147, 139], 2.4], wall: [[138, 125, 101], [126, 106, 82], 3], ashlar: [[118, 105, 87], [160, 153, 142], 3.2], rubble: [[146, 133, 104], [150, 144, 133], 3], plaster: [[141, 135, 122], [222, 217, 206], 4], plain: [[176, 168, 156], [226, 222, 214], 3], slate: [[112, 110, 103], [82, 87, 94], 2.6], clay: [[145, 79, 42], [158, 88, 56], 2.4], grass: [[151, 131, 89], [92, 108, 54], 2.6], gravel: [[170, 166, 155], [178, 169, 152], 2.6], bark: [[86, 71, 59], [104, 94, 82], 1.4], brick: [[128, 96, 73], [152, 98, 76], 2.2] };
+const lin = v => { v /= 255; return v < .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+export const tex = {}, gain = {}, size = {}, mean = {}; // mean: linear green of each photo, used for large-scale variation
+export async function loadSurfaces() {
+  await Promise.all(Object.entries(SURF).flatMap(([k, [a, b, s]]) => { gain[k] = new THREE.Color(...a.map((v, i) => lin(b[i]) / lin(v))); size[k] = s; mean[k] = lin(a[1]).toFixed(4); return ['c', 'n'].map(async t => { const x = await TL.loadAsync(`${base}tex/${k}_${t}.webp`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (t === 'c') x.colorSpace = THREE.SRGBColorSpace; (tex[k] ||= {})[t] = x; }); }));
+}
+// unit: how many metres one UV unit spans in the geometry that uses the material.
+export function surface(name, { unit = 1, tint, bump = 1, ...o } = {}) {
+  const r = unit / size[name], rep = t => { const c = t.clone(); c.repeat.set(r, r); return c; }, n = rep(tex[name].n);
+  const m = new THREE.MeshStandardMaterial({ map: rep(tex[name].c), normalMap: n, roughnessMap: n, color: gain[name].clone(), vertexColors: true, ...o }); m.normalScale.setScalar(bump); if (tint) m.color.multiply(new THREE.Color(tint)); m.userData.name = name;
+  m.onBeforeCompile = s => {
+    s.fragmentShader = `#define MEAN ${mean[name]}\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      { float a = texture2D(map, vMapUv * .137 + .31).g, b = texture2D(map, vMapUv * .041).g; diffuseColor.rgb *= clamp(.72 + .55 * (a + b) / (2. * MEAN) * .5, .75, 1.25); }`)
+      .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;/, 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy)));'))
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).b;');
+  }; m.customProgramCacheKey = () => 'surface' + name; return m;
+}
+export async function loadSky(k) { const [bg, env] = await Promise.all([TL.loadAsync(`${base}tex/sky_${k}.webp`), new HDRLoader().loadAsync(`${base}tex/sky_${k}.hdr`)]); bg.colorSpace = THREE.SRGBColorSpace; for (const t of [bg, env]) t.mapping = THREE.EquirectangularReflectionMapping; return { bg, env }; }
+const buf = async u => (await fetch(base + u)).arrayBuffer();
+export const models = { people: [], trees: [] };
+export async function loadModels() {
+  const meta = await (await fetch(base + 'baked.json')).json();
+  await Promise.all([...meta.people.map(async (m, i) => {
+    const [b, t] = await Promise.all([buf(`people/${i}.bin`), TL.loadAsync(`${base}people/${i}.webp`)]); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    let o = 0; const take = (T, n) => { const a = new T(b.slice(o, o + n * T.BYTES_PER_ELEMENT)); o += n * T.BYTES_PER_ELEMENT; return a; }, index = take(Uint16Array, m.i), uv = take(Uint16Array, m.n * 2), pos = take(Int16Array, m.n * m.f * 3), nor = take(Int8Array, m.n * m.f * 3);
+    const g = new THREE.BufferGeometry(), P = new Float32Array(m.n * 3), N = new Float32Array(m.n * 3), data = new Float32Array(m.n * m.f * 4), nd = new Int8Array(m.n * m.f * 4); for (let k = 0; k < m.n * 3; k++) { P[k] = pos[k] / 8000; N[k] = nor[k] / 127; } for (let k = 0; k < m.n * m.f; k++) { for (let c = 0; c < 3; c++) { data[k * 4 + c] = pos[k * 3 + c] / 8000; nd[k * 4 + c] = nor[k * 3 + c]; } }
+    g.setIndex(new THREE.BufferAttribute(index, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .9, 0), 1.3);
+    const vp = new THREE.DataTexture(data, m.n, m.f, THREE.RGBAFormat, THREE.FloatType), vn = new THREE.DataTexture(nd, m.n, m.f, THREE.RGBAFormat, THREE.ByteType); vn.internalFormat = 'RGBA8_SNORM'; for (const x of [vp, vn]) { x.minFilter = x.magFilter = THREE.NearestFilter; x.needsUpdate = true; } models.people[i] = { g, map: t, vp, vn, frames: m.f, arms: m.arms, rider: m.rider };
+  }), ...meta.trees.map(async (m, i) => {
+    const [b, t] = await Promise.all([buf(`trees/${i}.bin`), TL.loadAsync(`${base}trees/${i}.webp`)]); t.colorSpace = THREE.SRGBColorSpace; let o = 0; const take = (T, n) => { const a = new T(b, o, n); o += n * 4; return a; }, geo = ([n, ix]) => { const g = new THREE.BufferGeometry(); g.setIndex(new THREE.BufferAttribute(take(Uint32Array, ix), 1)); g.setAttribute('position', new THREE.BufferAttribute(take(Float32Array, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(take(Float32Array, n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(take(Float32Array, n * 2), 2)); return g; };
+    models.trees[i] = { h: m.h, branch: geo(m.branch), leaf: geo(m.leaf), map: t };
+  })]);
+}
+// Plays baked poses. `aPhase` (0..1 per loop) is a uniform for one figure or an instanced attribute for a crowd.
+export function poseMaterial(p, instanced) {
+  const u = { vp: { value: p.vp }, vn: { value: p.vn }, phase: { value: 0 } };
+  const patch = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nuniform highp sampler2D vp; uniform highp sampler2D vn; ${instanced ? 'attribute float aPhase;' : 'uniform float phase;'}
+    vec3 posed(highp sampler2D t){ float f = fract(${instanced ? 'aPhase' : 'phase'}) * ${p.frames}.; int a = int(f), b = (a + 1) % ${p.frames}; return mix(texelFetch(t, ivec2(gl_VertexID, a), 0).xyz, texelFetch(t, ivec2(gl_VertexID, b), 0).xyz, fract(f)); }`)
+    .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(posed(vn));').replace('#include <begin_vertex>', 'vec3 transformed = posed(vp);'); };
+  const mat = new THREE.MeshStandardMaterial({ map: p.map, roughness: .82, alphaTest: .45, side: THREE.DoubleSide }), depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); for (const m of [mat, depth]) { m.onBeforeCompile = patch; m.customProgramCacheKey = () => 'pose' + instanced + p.frames; } return { mat, depth, u };
+}

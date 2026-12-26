@@ -1,5 +1,6 @@
 // Hand-modelled landmarks and mapped monuments. Shapes follow reference photographs; dimensions are estimates.
 import * as THREE from 'three';
+import { surface } from './assets.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const { PI } = Math;
 // Collects parts in a local frame and emits one mesh per material.
@@ -17,10 +18,10 @@ const shift = (p, x, y) => p.map(v => new THREE.Vector2(v.x + x, v.y + y));
 const rectP = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => new THREE.Vector2(...p));
 
 export function landmarks(scene, w, d, mats) {
-  const own = (m, r, tint) => { const c = m.clone(); c.vertexColors = false; c.userData = { world: 1 }; if (tint) c.color.set(tint); for (const k of ['map', 'normalMap', 'roughnessMap']) { c[k] = c[k].clone(); c[k].repeat.set(r, r); } return c; };
-  const M = { st: own(mats.ashlar, .25, '#fffaf0'), pale: own(mats.ashlar, .3, '#ffffff'), slate: own(mats.slate, .2), wall: own(mats.wall, .2) };
-  const plain = (c, r = .6, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); M.dark = plain('#191b1d'); M.iron = plain('#2c3033', .5, .5); M.bronze = plain('#4d4636', .45, .6); M.white = plain('#f3efe2'); M.door = plain('#1f6a58'); M.wood = plain('#5a3a24'); M.water = plain('#47717d', .05); M.gran = own(mats.flat, .3, '#ddd6c8');
-  M.pale.color.set('#fffdf6'); const balustrade = (k, L, x, y, z, mat, alongZ) => { const n = Math.floor(L / .45); for (let i = 0; i <= n; i++) { const t = -L / 2 + i * L / n; k.cyl(mat, .07, .1, .75, x + (alongZ ? 0 : t), y, z + (alongZ ? t : 0), 6); } k.box(mat, alongZ ? .28 : L, .16, alongZ ? L : .28, x, y + .75, z); };
+  const own = (name, tint, k = 1) => { const c = surface(name, { vertexColors: false, tint, side: THREE.DoubleSide }); c.color.multiplyScalar(k); c.userData = { world: 1 }; return c; };
+  const M = { st: own('ashlar', '#fffaf0'), pale: own('ashlar', '#fffaf2', 1.3), slate: own('slate'), wall: own('wall') };
+  const plain = (c, r = .6, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); M.dark = plain('#191b1d'); M.iron = plain('#2c3033', .5, .5); M.bronze = plain('#4d4636', .45, .6); M.white = plain('#f3efe2'); M.door = plain('#1f6a58'); M.wood = plain('#5a3a24'); M.water = plain('#47717d', .05); M.gran = own('plain', '#c2bbae');
+  const balustrade = (k, L, x, y, z, mat, alongZ) => { const n = Math.floor(L / .45); for (let i = 0; i <= n; i++) { const t = -L / 2 + i * L / n; k.cyl(mat, .07, .1, .75, x + (alongZ ? 0 : t), y, z + (alongZ ? t : 0), 6); } k.box(mat, alongZ ? .28 : L, .16, alongZ ? L : .28, x, y + .75, z); };
   const pinnacle = (k, x, y, z, s = 1) => { k.box(M.st, .5 * s, .9 * s, .5 * s, x, y, z); k.ball(M.st, .28 * s, x, y + 1.15 * s, z); k.add(M.st, new THREE.ConeGeometry(.16 * s, .8 * s, 8), x, y + 1.7 * s, z); };
   const figure = (k, x, y, z, s, mat) => { k.box(mat, .6 * s, .5 * s, .6 * s, x, y, z); k.cyl(mat, .2 * s, .32 * s, 1.15 * s, x, y + .5 * s, z, 10); k.ball(mat, .25 * s, x, y + 1.55 * s, z, 1.2); k.ball(mat, .13 * s, x, y + 1.95 * s, z, 1.2); };
   // Square belfry stage with an arched opening on each side.

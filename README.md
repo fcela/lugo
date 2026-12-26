@@ -15,7 +15,10 @@ A browser bike ride through the old town of Lugo, Spain, with the full Roman wal
 - `src/city.js`: terrain, buildings, wall, gates, landmarks, trees, street objects.
 - `src/landmarks.js`: cathedral, town hall, markets, eagle column, churches, monuments, fountains.
 - `src/life.js`: pedestrians, traffic, cafe terraces, wall plants, pigeons, rain.
-- `src/textures.js`: facade and ground textures, drawn at start-up.
+- `src/facade.js`: windows, balconies, galleries, doors and shopfronts; 3D parts are drawn near the rider only.
+- `src/car.js`: the car model. `src/textures.js`: building materials and the canvas used for openings.
+- `src/assets.js`: loads surfaces, skies, people and trees. `src/post.js`: ambient occlusion, glow, colour grading.
+- `scripts/bake/`: converts Rocketbox avatars and ez-tree trees into `public/people/` and `public/trees/`. Only needed to change them.
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
 - `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/shot.mjs`: screenshots.
 
@@ -28,4 +31,5 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 
 ## Licences
 Code: MIT (see `LICENSE`). Map data © OpenStreetMap contributors, ODbL. `public/world.json` is derived from it and is offered under the ODbL.
-Elevation: MDT05, CC BY 4.0 scne.es. Libraries: three.js (MIT).
+Elevation: MDT05, CC BY 4.0 scne.es. Surfaces and skies: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Trees: ez-tree (MIT). Library: three.js (MIT).
+Full list and licence texts: `THIRD_PARTY_NOTICES.md`.

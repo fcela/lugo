@@ -1,5 +1,6 @@
 // Bike physics (no rendering) and the bike and rider model.
 import * as THREE from 'three';
+import { models, poseMaterial } from './assets.js';
 export class Ride {
   constructor(w) { this.w = w; this.v = 0; this.hop = 0; this.vy = 0; this.lean = 0; this.steer = 0; this.dist = 0; this.pedal = 0; this.slope = 0; this.place(0, 0, 0); }
   place(x, z, dir, onWall = false) { this.x = x; this.z = z; this.dir = dir; this.y = onWall ? this.w.wallTop(x, z) : this.w.terrain(x, z); this.v = 0; this.hop = this.vy = 0; }
@@ -43,16 +44,13 @@ export class BikeModel {
     for (const s of [-1, 1]) { T(f, V(0, .19, .05), V(s * .19, .22, .03), .012, chr); T(f, V(s * .19, .22, .03), V(s * .29, .22, -.08), .012, chr); T(f, V(s * .2, .22, .02), V(s * .3, .22, -.09), .018, blk); T(f, V(s * .2, .2, .06), V(s * .29, .185, 0), .005, chr); }
     const bell = add(f, new THREE.SphereGeometry(.026, 14, 8), chr); bell.position.set(-.13, .235, .04); T(f, V(.02, .19, .05), V(.12, -.2, .14), .004, blk);
     this.crank = new THREE.Group(); this.crank.position.copy(bb); g.add(this.crank); add(this.crank, new THREE.TorusGeometry(.085, .008, 6, 24), chr).rotation.y = Math.PI / 2; for (const s of [-1, 1]) T(this.crank, V(s * .06, 0, 0), V(s * .09, s * .165, 0), .009, chr);
-    const r = this.rider = new THREE.Group(); g.add(r); const coat = M('#2f4b63', .9, 0), jean = M('#2b2f38', .95, 0), skin = M('#c99b7c', .7, 0), hip = V(0, 1.02, -.27), neck = V(0, 1.5, .02);
-    const torso = add(r, new THREE.CapsuleGeometry(.15, .36, 6, 14), coat); torso.position.copy(hip).lerp(neck, .5); torso.quaternion.setFromUnitVectors(V(0, 1, 0), neck.clone().sub(hip).normalize()); torso.scale.set(1.15, 1, .8);
-    const head = add(r, new THREE.SphereGeometry(.105, 18, 14), skin); head.position.set(0, 1.68, .08); head.scale.set(.9, 1.15, 1); const hel = add(r, new THREE.SphereGeometry(.13, 18, 10, 0, 6.3, 0, 1.6), M('#e6e3da', .4, 0)); hel.position.set(0, 1.71, .07); hel.scale.set(.95, .9, 1.2);
-    for (const s of [-1, 1]) { T(r, V(s * .17, 1.44, -.01), V(s * .27, 1.2, .1), .045, coat); T(r, V(s * .27, 1.2, .1), V(s * .28, 1.08, .3), .036, coat); add(r, new THREE.SphereGeometry(.042, 8, 8), skin).position.set(s * .28, 1.07, .31); }
-    this.legs = [-1, 1].map(s => ({ s, a: T(r, hip, bb, .07, jean), b: T(r, hip, bb, .05, jean), f: add(r, new THREE.BoxGeometry(.09, .07, .24), blk) }));
+    const p = models.people.find(m => m.rider), { mat, depth, u } = poseMaterial(p, false); this.phase = u.phase; const geo = full => { const c = p.g.clone(); if (!full) c.setDrawRange(0, p.arms); return c; };
+    this.rider = new THREE.Mesh(geo(true), mat); this.arms = new THREE.Mesh(geo(false), mat); this.shade = new THREE.Mesh(geo(true), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); // the shade mesh keeps the rider's full shadow in first person
+    for (const m of [this.rider, this.arms, this.shade]) { m.customDepthMaterial = depth; m.frustumCulled = false; g.add(m); } this.rider.castShadow = this.shade.castShadow = true; this.rider.receiveShadow = this.arms.receiveShadow = true;
   }
   fit(o, a, b) { const d = b.clone().sub(a), l = d.length(); o.position.copy(a).addScaledVector(d, .5); o.scale.y = l; o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); }
   update(q, first) {
-    const g = this.group; g.position.set(q.x, q.y + q.hop, q.z); g.rotation.set(-Math.atan(q.slope), q.dir, -q.lean, 'YXZ'); this.rear.rotation.x = this.front.rotation.x = q.dist / .35; this.fork.rotation.y = q.steer * .45 / (1 + Math.abs(q.v) * .25); this.rider.visible = !first;
-    this.crank.rotation.x = q.pedal; if (first) return;
-    for (const l of this.legs) { const hip = new THREE.Vector3(l.s * .09, 1, -.27), a = q.pedal, ft = new THREE.Vector3(l.s * .11, .33 + l.s * Math.cos(a) * .165, -.04 + l.s * Math.sin(a) * .165), d = ft.clone().sub(hip), D = Math.min(d.length(), .83), h = Math.sqrt(Math.max(0, .42 * .42 - D * D / 4)), n = new THREE.Vector3(0, -d.z, d.y).normalize(); if (n.z < 0) n.negate(); const kn = hip.clone().addScaledVector(d, .5).addScaledVector(n, h); this.fit(l.a, hip, kn); this.fit(l.b, kn, ft); l.f.position.copy(ft).add(new THREE.Vector3(0, -.03, .05)); }
+    const g = this.group; g.position.set(q.x, q.y + q.hop, q.z); g.rotation.set(-Math.atan(q.slope), q.dir, -q.lean, 'YXZ'); this.rear.rotation.x = this.front.rotation.x = q.dist / .35; this.fork.rotation.y = q.steer * .45 / (1 + Math.abs(q.v) * .25); this.rider.visible = !first; this.arms.visible = this.shade.visible = first;
+    this.crank.rotation.x = q.pedal; this.phase.value = ((q.pedal / 6.28319) % 1 + 1) % 1;
   }
 }
