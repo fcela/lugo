@@ -6,6 +6,7 @@ import { tex, gain, size, mean, surface, models } from './assets.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
 import { lod, nearInstances } from './pool.js';
+import { pavements } from './pavement.js';
 export { nearInstances };
 import { Fleet, LENGTH, pickKind, pickColour } from './car.js';
 import { dressing, tintLeaf } from './dressing.js';
@@ -84,7 +85,7 @@ function terrain(scene, w, d) {
       .replace('#include <normal_fragment_maps>', 'vec3 wn = inverseTransformDirection(normal, viewMatrix); vec2 nt = gN.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(normalize(wn + vec3(nt.x, 0., nt.y) * 1.1), 0.)).xyz);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(gN.b * 1.1, .55, 1.), mix(.62, .04, gRain), wet);');
   };
-  const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; scene.add(mesh); return cover.image;
+  const mesh = new THREE.Mesh(g, mat); mesh.name = 'ground'; mesh.receiveShadow = true; scene.add(mesh); return cover.image;
 }
 
 // data/facades.txt describes real buildings: wall letter, then one string of openings per floor, ground floor first (see README).
@@ -240,13 +241,8 @@ function trees(scene, w, d, cover) {
 }
 // Granite kerb stones along the edge of the asphalt, left out where another street joins, and manhole covers.
 function kerbs(scene, w, d, cover) {
-  const cd = pixels(cover), asphalt = (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k] > 110; }, L1 = [], L2 = [];
-  const drop = new Set();
-  // Kerbs drop only at zebra crossings and where a pedestrian street comes in.
-  const walk = new Set(); for (const [x, z] of d.crossings) { const r = 2; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) drop.add((Math.round(x) + a) * 8192 + Math.round(z) + b); } for (const r of d.roads) if (/pedestrian|living/.test(r.k)) { const q = Math.max(1, Math.round((r.w || 2) / 2)); for (let i = 2; i < r.p.length; i += 2) { const L = Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]) || 1; for (let t = 0; t <= L; t++) { const x = Math.round(r.p[i - 2] + (r.p[i] - r.p[i - 2]) * t / L), z = Math.round(r.p[i - 1] + (r.p[i + 1] - r.p[i - 1]) * t / L); for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) walk.add((x + a) * 8192 + z + b); } } }
-  for (const r of d.roads) if (isCar(r.k)) { let m = R() * 30; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < .4) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L, n = Math.max(1, Math.round(L / 1.5)), st = L / n; for (let j = 0; j < n; j++) for (const s of [-1, 1]) { const t = (j + .5) * st, o = s * (kerb(r, s) + .1), x = ax + dx * t - dz * o, z = az + dz * t + dx * o, q = .55 / Math.abs(o); if (asphalt(x - dz * o * q, z + dx * o * q) || w.building(x, z) || w.wallSolid(x, z) || walk.has(Math.round(x) * 8192 + Math.round(z)) || drop.has(Math.round(ax + dx * t) * 8192 + Math.round(az + dz * t))) continue; const h0 = w.terrain(x - dx * st / 2, z - dz * st / 2), h1 = w.terrain(x + dx * st / 2, z + dz * st / 2); L1.push([x, (h0 + h1) / 2, z, Math.atan2(dx, dz) + (s < 0 ? Math.PI : 0), st * 1.03, 0, (s < 0 ? 1 : -1) * Math.atan2(h1 - h0, st), R() < .55]); }
-    for (; m < L; m += 34) { const x = ax + dx * m - dz * r.w * .2, z = az + dz * m + dx * r.w * .2; if (asphalt(x, z)) L2.push([x, w.terrain(x, z) + .02, z, 0, 1, 0, 0]); } m -= L; } }
-  const g = new THREE.BoxGeometry(.24, .2, 1); g.translate(0, 0, 0); nearInstances(scene, g, new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#cfcdc6', roughness: .85 }), L1, 64, 90);
+  const cd = pixels(cover), asphalt = (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k] > 110; }, L1 = pavements(scene, w, d, scene.getObjectByName('ground').material), L2 = [];
+  for (const r of d.roads) if (isCar(r.k)) { let m = R() * 30; for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < .4) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L; for (; m < L; m += 34) { const x = ax + dx * m - dz * r.w * .2, z = az + dz * m + dx * r.w * .2; if (asphalt(x, z)) L2.push([x, w.ground(x, z) + .02, z, 0, 1, 0, 0]); } m -= L; } }
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4b4a48'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2b2b2a'; x.lineWidth = 5; for (let i = -128; i < 256; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } x.beginPath(); x.arc(64, 64, 59, 0, 7); x.lineWidth = 9; x.strokeStyle = '#6a6864'; x.stroke(); const mt = new THREE.CanvasTexture(c); mt.colorSpace = THREE.SRGBColorSpace; const mg = new THREE.CircleGeometry(.33, 20); mg.rotateX(-Math.PI / 2); nearInstances(scene, mg, new THREE.MeshStandardMaterial({ map: mt, roughness: .5, metalness: .5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L2, 128, 60); return L1;
 }
 function street(scene, w, d, cover) {
@@ -279,7 +275,7 @@ function street(scene, w, d, cover) {
     const [x, z, dx, dz] = at, n = r.l || lanes.length, own = r.o ? n : back ? r.lb || n >> 1 : n - (r.lb || n >> 1), a = kerb(r, -1) - (r.pk?.[0] || 0), b = kerb(r, 1) - (r.pk?.[1] || 0), w1 = (a + b) / Math.max(n, 1), edge = back ? a : b; lanes.forEach((k, i) => { const v0 = edge - w1 * (Math.max(own, lanes.length) - i - .5); for (const ch of k) for (const f of shape[ch]) paint.push(f.map(([u, v]) => [x + dx * u - dz * (v0 + v), z + dz * u + dx * (v0 + v)])); }); }
   for (const [x, z] of d.crossings) { let b = null, bd = 3; for (const r of d.roads) if (isCar(r.k)) for (let i = 2; i < r.p.length; i += 2) { const ax = r.p[i - 2], az = r.p[i - 1]; if (Math.abs(ax - x) > 200 || Math.abs(az - z) > 200) continue; const ex = r.p[i] - ax, ez = r.p[i + 1] - az, l = Math.hypot(ex, ez) || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l / l)), q = Math.hypot(ax + ex * t - x, az + ez * t - z); if (q < bd) { bd = q; b = [ex / l, ez / l, r]; } } if (b) for (let s = -kerb(b[2], -1) + .4; s < kerb(b[2], 1) - .4; s += 1) { const P = (t, u) => [x + b[0] * t - b[1] * u, z + b[1] * t + b[0] * u]; paint.push([P(-1.7, s), P(1.7, s), P(1.7, s + .5), P(-1.7, s + .5)]); } }
   for (const [list, color] of [[paint, '#d9d8d2'], [yellow, '#d3a92c']]) { // draped over the terrain, cut every two metres so long lines follow it
-    const pos = []; for (const f of list) { const n = Math.max(1, Math.ceil(Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]) / 2)), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let i = 0; i < n; i++) { const v = [mix(f[0], f[1], i / n), mix(f[0], f[1], (i + 1) / n), mix(f[3], f[2], (i + 1) / n), mix(f[3], f[2], i / n)].map(p => [p[0], w.terrain(...p) + .025, p[1]]); pos.push(...v[0], ...v[2], ...v[1], ...v[0], ...v[3], ...v[2]); } }
+    const pos = []; for (const f of list) { const n = Math.max(1, Math.ceil(Math.hypot(f[1][0] - f[0][0], f[1][1] - f[0][1]) / 2)), mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; for (let i = 0; i < n; i++) { const v = [mix(f[0], f[1], i / n), mix(f[0], f[1], (i + 1) / n), mix(f[3], f[2], (i + 1) / n), mix(f[3], f[2], i / n)].map(p => [p[0], w.ground(...p) + .025, p[1]]); pos.push(...v[0], ...v[2], ...v[1], ...v[0], ...v[3], ...v[2]); } }
     const g = new THREE.BufferGeometry(), N = new Float32Array(pos.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: .8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
   for (const [x, z] of d.lamps) lamps.push([x, w.terrain(x, z), z, 0, 1]); instances(scene, lamp, std, lamps);
   const glow = new THREE.MeshStandardMaterial({ color: '#e8e2cc', emissive: '#ffcf8a', emissiveIntensity: 0, roughness: .4 }), head = Cy(.2, .1, .5, 0, 4.6, 0); instances(scene, head, glow, lamps, false);

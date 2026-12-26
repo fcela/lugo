@@ -19,7 +19,7 @@ export class World {
     }
   }
   cell(x, z) { return ((x + 4000) / 40 | 0) * 1000 + ((z + 4000) / 40 | 0); }
-  terrain(x, z) { let y = this.ground(x, z); for (const k of this.decks) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > k.r * k.r) continue; const h = k.y(dx * k.c - dz * k.s, dx * k.s + dz * k.c); if (h > y) y = h; } return y; }
+  terrain(x, z) { let y = this.ground(x, z); if (this.lift) { const p = this.px(x, z); if (p >= 0) y += this.lift[p >> 2] / 1000; } for (const k of this.decks) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > k.r * k.r) continue; const h = k.y(dx * k.c - dz * k.s, dx * k.s + dz * k.c); if (h > y) y = h; } return y; }
   ground(x, z) { // matches the triangulation of the terrain mesh
     const T = this.grid, u = Math.max(0, Math.min(T.nx - 1.001, (x - T.x0) / T.step)), v = Math.max(0, Math.min(T.nz - 1.001, (z - T.z0) / T.step));
     const i = u | 0, j = v | 0, fx = u - i, fz = v - j, h = this.hs, k = j * T.nx + i, a = h[k], b = h[k + 1], c = h[k + T.nx], d = h[k + T.nx + 1];
