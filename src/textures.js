@@ -5,8 +5,11 @@ let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
 const tex = (ctx, srgb, rx = 1, ry = rx) => { const t = new THREE.CanvasTexture(ctx.canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.repeat.set(rx, ry); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const hex = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
-const grain = (ctx, amt) => { const { width: w, height: h } = ctx.canvas, d = ctx.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - .5) * amt; a[i] += n; a[i + 1] += n; a[i + 2] += n; } ctx.putImageData(d, 0, 0); };
+let noise; const grain = (ctx, amt) => { // tiles one 256 px noise image over the canvas
+  if (!noise) { noise = mk(256, 256); const d = noise.createImageData(256, 256); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 255; } noise.putImageData(d, 0, 0); }
+  ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.globalAlpha = Math.min(1, amt / 45); ctx.fillStyle = ctx.createPattern(noise.canvas, 'repeat'); ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); };
 const blotch = (ctx, n, a, col = '0,0,0') => { const { width: w, height: h } = ctx.canvas; for (let i = 0; i < n; i++) { const x = R() * w, y = R() * h, r = 20 + R() * w / 5; for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); g.addColorStop(0, `rgba(${col},${a * R()})`); g.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = g; ctx.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r); } } };
+const half = c => { const h = mk(c.canvas.width >> 1, c.canvas.height >> 1); h.drawImage(c.canvas, 0, 0, h.canvas.width, h.canvas.height); return h; };
 function normalMap(hc, k) {
   const { width: w, height: h } = hc.canvas, a = hc.getImageData(0, 0, w, h).data, o = mk(w, h), d = o.createImageData(w, h);
   const H = (x, y) => a[(((y + h) % h) * w + (x + w) % w) * 4] / 255;
@@ -22,7 +25,7 @@ export class Surf {
   stones(x, y, w, h, rh, avg, tone, spread, mortar) { this.box(x, y, w, h, mortar, 100, 250); for (let v = y; v < y + h - 1; v += rh) for (let u = x - R() * avg; u < x + w;) { const l = avg * (.6 + R() * .8), a = Math.max(u, x), b = Math.min(u + l, x + w), t = (R() - .5) * spread; if (b - a > 2) this.box(a + 1, v + 1, b - a - 2, rh - 2, hex(tone[0] + t, tone[1] + t, tone[2] + t * 1.1), 135 + R() * 60, 215 + R() * 35); u += l; } }
   done(o = {}) {
     if (o.blotch) blotch(this.c, 26, o.blotch); grain(this.c, o.grain ?? 14); grain(this.H, o.hgrain ?? 16);
-    const m = new THREE.MeshStandardMaterial({ map: tex(this.c, true), normalMap: tex(normalMap(this.H, o.bump ?? 2)), roughnessMap: tex(this.r), vertexColors: o.vertexColors ?? true, side: o.side ?? THREE.FrontSide, envMapIntensity: .8 });
+    const m = new THREE.MeshStandardMaterial({ map: tex(this.c, true), normalMap: tex(normalMap(half(this.H), (o.bump ?? 2) * .8)), roughnessMap: tex(this.r), vertexColors: o.vertexColors ?? true, side: o.side ?? THREE.FrontSide, envMapIntensity: .8 });
     if (o.lit) { m.emissiveMap = tex(this.e, true); m.emissive = new THREE.Color(1, 1, 1); m.emissiveIntensity = 0; m.userData.lit = 1; }
     return m;
   }

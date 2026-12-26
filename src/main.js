@@ -6,18 +6,18 @@ import { buildCity, wet } from './city.js';
 import { life } from './life.js';
 import { Ride, BikeModel } from './bike.js';
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
-const paint = () => new Promise(r => setTimeout(r, 0)), step = async t => { $('stage').textContent = t + '…'; await paint(); };
+const paint = () => new Promise(r => setTimeout(r, 0)), STEPS = 10; let done = 0; const step = async t => { $('stage').textContent = t + '…'; $('bar').style.width = Math.min(100, ++done / STEPS * 100) + '%'; await paint(); };
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-let ratio = Math.min(devicePixelRatio, 1.75); r.setPixelRatio(ratio); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; $('view').append(r.domElement); const post = new Post(r), fit = () => post.setSize(innerWidth * ratio, innerHeight * ratio); fit();
+const ratio = devicePixelRatio; r.setPixelRatio(ratio); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; $('view').append(r.domElement); const post = new Post(r), fit = () => post.setSize(innerWidth * ratio, innerHeight * ratio); fit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .1, 5000);
 addEventListener('resize', () => { r.setSize(innerWidth, innerHeight); fit(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 const sun = new THREE.DirectionalLight('#fff', 3), hemi = new THREE.HemisphereLight('#cfdae2', '#94897a', 1); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 500 }); sun.shadow.normalBias = .06; sun.shadow.bias = -.0004; scene.add(sun, sun.target, hemi);
 // sky, turn (degrees the sky is rotated from the compass direction its sun was aligned to), sun elevation and azimuth from north, sun colour and strength, sky light, sky brightness, fog, exposure, window light
-const TIMES = [['Late afternoon', 'late', 0, 30, 245, '#ffdcae', 4.6, 2.3, 1.1, '#c9ccc9', .8, 0], ['Midday', 'day', 0, 48, 180, '#fff3e2', 4.4, 1.7, 1.2, '#bccbd8', .74, 0], ['Morning', 'late', 140, 26, 105, '#ffd6a6', 4.2, 2.2, 1.1, '#cfd1cd', .8, 0], ['Dusk', 'dusk', 0, 5, 292, '#ff9a5c', 1.3, .42, .8, '#8f8794', .95, 1.1], ['Rain', 'rain', 0, 38, 200, '#dfe6ea', .45, .75, .9, '#a4acb1', .8, .3, 1]];
-scene.fog = new THREE.Fog('#c5d2dc', 90, 1500); const skies = {}; let time = 0, city, alive, dirSun = new THREE.Vector3(); hemi.visible = false;
+const TIMES = [['Afternoon', 'day', -52, 40, 232, '#ffe2b8', 5.2, 1.25, 1.3, '#c9d3db', .82, 0], ['Midday', 'day', 0, 48, 180, '#fff3e2', 4.4, 1.7, 1.2, '#bccbd8', .74, 0], ['Morning', 'late', 140, 26, 105, '#ffd6a6', 4.2, 2.2, 1.1, '#cfd1cd', .8, 0], ['Dusk', 'dusk', 0, 5, 292, '#ff9a5c', 1.3, .42, .8, '#8f8794', .95, 1.1], ['Rain', 'rain', 0, 38, 200, '#dfe6ea', .45, .75, .9, '#a4acb1', .8, .3, 1]];
+scene.fog = new THREE.Fog('#c5d2dc', 90, 1500); const skies = {}; let time = 0, city, alive, dirSun = new THREE.Vector3(); hemi.color.set('#fff0dc'); hemi.groundColor.set('#cdb795');
 function setTime(i) {
   time = i % TIMES.length; const [name, k, turn, el, az, c, I, env, bg, fog, ex, lit, rainy = 0] = TIMES[time], e = el * Math.PI / 180, a = az * Math.PI / 180; dirSun.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-  scene.background = skies[k].bg; scene.environment = skies[k].env; scene.backgroundIntensity = bg; scene.environmentIntensity = env; scene.backgroundRotation.y = scene.environmentRotation.y = turn * Math.PI / 180; wet.value = rainy; scene.fog.near = rainy ? 30 : 90; scene.fog.far = rainy ? 620 : 1500; alive?.rain(!!rainy); alive?.lights(lit > 0); city?.stats.night(lit); sun.color.set(c); sun.intensity = I; scene.fog.color.set(fog); r.toneMappingExposure = ex; post.mOut.uniforms.warm.value = rainy ? 0 : 1;
+  scene.background = skies[k].bg; scene.environment = skies[k].env; scene.backgroundIntensity = bg; scene.environmentIntensity = env; hemi.intensity = lit ? .12 : .75; scene.backgroundRotation.y = scene.environmentRotation.y = turn * Math.PI / 180; wet.value = rainy; scene.fog.near = rainy ? 30 : 90; scene.fog.far = rainy ? 620 : 1500; alive?.rain(!!rainy); alive?.lights(lit > 0); city?.stats.night(lit); sun.color.set(c); sun.intensity = I; scene.fog.color.set(fog); r.toneMappingExposure = ex; post.mOut.uniforms.warm.value = rainy ? 0 : 1;
   if (city) for (const m of Object.values(city.mats)) if (m.userData.lit) m.emissiveIntensity = lit; return name;
 }
 const keys = {}; let started = false, first = true, look = [0, 0], drag = null, map = false;
@@ -35,7 +35,7 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
   const q = new Ride(w), bike = new BikeModel(); scene.add(bike.group); setTime(+Q.get('t') || 0);
   const nearest = (x, z) => { // closest rideable street point
     let b = null, bd = 1e9; for (const o of d.roads) if (!/steps|service|path|track/.test(o.k)) for (let i = 2; i < o.p.length; i += 2) { const ax = o.p[i - 2], az = o.p[i - 1], ex = o.p[i] - ax, ez = o.p[i + 1] - az, L = Math.hypot(ex, ez) || 1; for (let t = 0; t <= L; t += 2) { const px = ax + ex * t / L, pz = az + ez * t / L, D = Math.hypot(px - x, pz - z); if (D < bd && w.surface(px, pz, w.terrain(px, pz)) !== null) { const dir = Math.atan2(ex, ez); q.place(px, pz, dir); if (q.free(dir, .6) !== false) { bd = D; b = [px, pz, dir]; } else { q.place(px, pz, dir + Math.PI); if (q.free(dir + Math.PI, .6) !== false) { bd = D; b = [px, pz, dir + Math.PI]; } } } } } return b; };
-  const go = (x, z) => q.place(...nearest(x, z)); go(-152, 268); { const g = d.gates.find(g => g.name === 'Porta de Santiago'); q.dir = Math.atan2(g.x - q.x, g.z - q.z); }
+  const go = (x, z) => q.place(...nearest(x, z)); go(-300, 95); q.dir = .35; // on the Ronda, with the wall on the left
   const found = new Set(JSON.parse(localStorage.getItem('lugo-found') || '[]')), all = [...d.gates.map(g => ({ name: g.name, x: g.x, z: g.z, d: 7, gate: 1 })), ...d.finds];
   const count = () => { $('finds').textContent = `Gates ${d.gates.filter(g => found.has(g.name)).length}/10 · Places ${d.finds.filter(f => found.has(f.name)).length}/${d.finds.length}`; }; count();
 
@@ -66,19 +66,20 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
   const cp = new THREE.Vector3(), ct = new THREE.Vector3(); let snap = true;
   const camera = dt => {
     if (!drag && Math.abs(q.v) > 1) look = look.map(v => v * Math.exp(-dt * 1.6)); const s = Math.sin(q.dir), co = Math.cos(q.dir), y = q.y + q.hop; $('help').style.opacity = 1;
-    if (first) { cam.position.set(q.x - s * .27 + Math.cos(q.dir) * q.lean * .3, y + 1.57, q.z - co * .27 - Math.sin(q.dir) * q.lean * .3); cam.rotation.set(-.17 + Math.atan(q.slope) * .6 + look[1], q.dir + Math.PI + look[0], q.lean * .5, 'YXZ'); snap = true; return; }
+    if (first) { cam.position.set(q.x - s * .27 + Math.cos(q.dir) * q.lean * .3, y + 1.57, q.z - co * .27 - Math.sin(q.dir) * q.lean * .3); cam.rotation.set(-.13 + Math.atan(q.slope) * .6 + look[1], q.dir + Math.PI + look[0], q.lean * .5, 'YXZ'); snap = true; return; }
     const a = q.dir + Math.PI + look[0], X = Math.sin(a), Zz = Math.cos(a); let D = 1; const eye = y + 1.5 - look[1] * 2; while (D < 4.6) { const px = q.x + X * (D + .3), pz = q.z + Zz * (D + .3); if (w.building(px, pz) || (w.wallSolid(px, pz) && w.wallTop(px, pz) > eye)) break; D += .15; }
     ct.set(q.x + X * D, Math.max(y + 1.1 + D * .22 - look[1] * D * .6, w.terrain(q.x + X * D, q.z + Zz * D) + .4), q.z + Zz * D); snap ? cp.copy(ct) : cp.lerp(ct, 1 - Math.exp(-dt * 9)); snap = false; cam.position.copy(cp); cam.lookAt(q.x + s * .8, y + 1.25, q.z + co * .8);
   };
-  let last = performance.now(), hud = 0, slow = 0;
+  let last = performance.now(), hud = 0;
   const frame = now => {
-    const dt = Math.min(.05, (now - last) / 1000), raw = now - last; last = now;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (started && !map) { const K = keys, i = { go: K.KeyW || K.ArrowUp, brake: K.KeyS || K.ArrowDown, turn: (K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0), sprint: K.ShiftLeft || K.ShiftRight, hop: K.Space }; for (let n = 0; n < 2; n++) q.step(dt / 2, i); }
     if (!map) alive.update(dt, q, cam); bike.update(q, first); camera(dt); rolling(Math.abs(q.v)); hush(wet.value); sun.target.position.set(Math.round(q.x + Math.sin(q.dir) * 40), q.y, Math.round(q.z + Math.cos(q.dir) * 40)); sun.position.copy(sun.target.position).addScaledVector(dirSun, 250);
     if (started) chat(now);
     if (now - hud > 120) { hud = now; const g = nearGate(); $('speed').textContent = Math.round(Math.abs(q.v) * 3.6); place(now); $('prompt').textContent = q.onWall ? 'E: return to the street' : g ? `${g.name} · E: climb the wall` : ''; drawMini(); if (started) for (const f of all) if (!found.has(f.name) && !q.onWall && Math.hypot(f.x - q.x, f.z - q.z) < f.d) { found.add(f.name); localStorage.setItem('lugo-found', JSON.stringify([...found])); count(); const g = d.gates.find(g => g.name === f.name), t = FACT[f.name] || (g?.date ? `Opened in ${g.date}` : ''); say(f.name + (t ? '\n' + t : ''), 4200); } }
-    if (started) { slow = raw > 28 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && ratio > .8 && !Q.has('fixed')) { ratio = Math.max(.75, ratio * .8); r.setPixelRatio(ratio); fit(); slow = 0; } } city.lod.update(cam.position); for (const o of moving) o.updateMatrixWorld(true); r.shadowMap.needsUpdate = (tick++ & 1) === 0; post.render(scene, cam);
+    city.lod.update(cam.position); for (const o of moving) o.updateMatrixWorld(true); r.shadowMap.needsUpdate = (tick++ & 1) === 0; post.render(scene, cam);
   };
-  $('stage').textContent = ''; $('start').hidden = false; $('start').onclick = () => { started = true; $('intro').hidden = true; $('hudbox').hidden = false; ac ??= new AudioContext(); };
+  await step('Light'); camera(0); city.lod.update(cam.position); r.setRenderTarget(post.main); await r.compileAsync(scene, cam); r.setRenderTarget(null); frame(performance.now()); // the first frame is drawn before the button appears
+  $('load').hidden = true;$('stage').textContent = ''; $('start').hidden = false; $('start').onclick = () => { started = true; $('intro').hidden = true; $('hudbox').hidden = false; ac ??= new AudioContext(); };
   window.lugo = { alive, post, q, w, d, scene, cam, r, city, setTime, go, nearest, view: f => { first = f; snap = true; }, look: (a, b) => { look = [a, b]; }, Ride, frame }; r.setAnimationLoop(frame); document.body.dataset.ready = '1';
 })().catch(e => { console.error(e); $('stage').textContent = 'Could not load the city: ' + e.message; });

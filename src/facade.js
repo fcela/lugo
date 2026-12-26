@@ -30,7 +30,7 @@ function sheet() {
 const bx = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y + h / 2, z); return g; };
 const surround = (w, h, x, y, a, b, d = .1) => [bx(x, h, d, -w / 2 + x / 2, 0, d / 2), bx(x, h, d, w / 2 - x / 2, 0, d / 2), bx(a, h - y - b, d, 0, y + b, d / 2)];
 export class Facade {
-  constructor(scene, w) { this.scene = scene; this.w = w; this.l = new Map(); this.c = new THREE.Color(); this.ox = 1e9; this.oz = 0; }
+  constructor(scene, w) { this.scene = scene; this.w = w; this.l = new Map(); this.ivy = []; this.c = new THREE.Color(); this.ox = 1e9; this.oz = 0; }
   add(kind, x, y, z, rot, variant, sy = 1, tint) { (this.l.get(kind) || this.l.set(kind, []).get(kind)).push([x, y, z, rot, variant, sy, tint]); }
   build(stoneMat) {
     const f = sheet(), m = f.done({ lit: 1, blotch: .03, grain: 8, bump: 2.2, vertexColors: false }); this.mat = m; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; m.envMapIntensity = 1.5;

@@ -16,6 +16,7 @@ A browser bike ride through the old town of Lugo, Spain, with the full Roman wal
 - `src/landmarks.js`: cathedral, town hall, markets, eagle column, churches, monuments, fountains.
 - `src/life.js`: pedestrians, traffic, cafe terraces, wall plants, pigeons, rain.
 - `src/facade.js`: windows, balconies, galleries, doors and shopfronts; 3D parts are drawn near the rider only.
+- `src/dressing.js`: flower boxes, pots, ivy, lanterns, hanging signs, bins and leaf drifts.
 - `src/car.js`: the car model. `src/textures.js`: building materials and the canvas used for openings.
 - `src/assets.js`: loads surfaces, skies, people and trees. `src/post.js`: ambient occlusion, glow, colour grading.
 - `scripts/bake/`: converts Rocketbox avatars and ez-tree trees into `public/people/` and `public/trees/`. Only needed to change them.
@@ -24,7 +25,7 @@ A browser bike ride through the old town of Lugo, Spain, with the full Roman wal
 
 ## What is real and what is estimated
 From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, and mapped trees, benches, monuments and fountains.
-Estimated: wall height (10 m), gate opening sizes, facades, roof slopes, shop names, people, traffic, most street lamps, and the dimensions of the landmarks, which were modelled by hand from photographs.
+Estimated: wall height (10 m), gate opening sizes, facades, roof slopes, shop names, people, traffic, most street lamps, the avenue trees along streets outside the wall, plants, signs and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
 
 ## Deployment
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). The browser tests need a GPU and run locally only.
