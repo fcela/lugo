@@ -1,6 +1,6 @@
-# Bike around Lugo
+# Lugo Market Deliveries
 
-A browser ride through the old town of Lugo, Spain, with the full Roman wall and its ten gates. Go by bike, or push a hand truck and deliver crates of fruit and vegetables from the Praza de Abastos to restaurants of the centre.
+A browser delivery game set in the old town of Lugo, Spain. Take crates of fruit and vegetables from the Praza de Abastos to restaurants of the centre, by bike or with a hand truck, through a city with its full Roman wall and ten gates.
 
     npm install
     npm run dev       # development server
