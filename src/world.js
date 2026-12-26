@@ -62,6 +62,8 @@ const path = (c, B, p, s = HALF) => { for (let i = 0; i < p.length; i += 2) c[i 
 export const gateRect = (g, w, d) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].flatMap(([s, t]) => [g.x - g.vz * w / 2 * s + g.vx * d / 2 * t, g.z + g.vx * w / 2 * s + g.vz * d / 2 * t]);
 const canvas = n => { const c = document.createElement('canvas'); c.width = c.height = n; return c.getContext('2d', { willReadFrequently: true }); };
 export const isCar = k => /trunk|primary|secondary|tertiary|residential|living/.test(k);
+export const PASSAGE = { w: 3.4, h: 3.3 };
+export const longer = (p, e) => { const q = p.slice(), n = q.length, a = Math.hypot(p[0] - p[2], p[1] - p[3]) || 1, b = Math.hypot(p[n - 2] - p[n - 4], p[n - 1] - p[n - 3]) || 1; q[0] += (p[0] - p[2]) / a * e; q[1] += (p[1] - p[3]) / a * e; q[n - 2] += (p[n - 2] - p[n - 4]) / b * e; q[n - 1] += (p[n - 1] - p[n - 3]) / b * e; return q; };
 // Collision: R building, G wall at street level, B wall walk.
 export function collisionMask(d) {
   const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.globalCompositeOperation = 'lighter';
@@ -71,6 +73,8 @@ export function collisionMask(d) {
   for (const g of d.gates) for (const s of [-1, 1]) { const o = (g.w + d.wall.pier) / 2 * s; fill([gateRect({ ...g, x: g.x - g.vz * o, z: g.z + g.vx * o }, d.wall.pier, g.d)], '#0f0'); }
   // the mapped buildings narrow this street to nothing at one point
   c.globalCompositeOperation = 'source-over'; c.lineWidth = 3.2 * HALF; c.strokeStyle = '#000'; for (const r of d.roads) if (r.n === 'Rúa Vía Romana') { c.beginPath(); path(c, B, r.p); c.stroke(); } c.globalCompositeOperation = 'lighter';
+  // passages through buildings, a little longer than the building at each end
+  c.globalCompositeOperation = 'source-over'; c.lineWidth = PASSAGE.w * HALF; for (const p of d.passages) { c.beginPath(); path(c, B, longer(p, 1.2)); c.stroke(); } c.globalCompositeOperation = 'lighter';
   fill([d.wall.outer, d.wall.inner], '#00f');
   // one byte per pixel: 1 building, 2 wall at street level, 4 wall walk
   const m = new Uint8Array(n * n); for (let y = 0; y < n; y += 256) { const h = Math.min(256, n - y), a = c.getImageData(0, y, n, h).data; for (let i = 0, k = y * n; i < a.length; i += 4, k++) m[k] = (a[i] > 127) | (a[i + 1] > 127) << 1 | (a[i + 2] > 127) << 2; } return m;
