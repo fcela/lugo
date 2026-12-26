@@ -401,3 +401,7 @@
 1798 cG aa bgb ^es
 1806 cG aa bgb ^en
 1804 cG aa bgb ^en
+# Praza da Soidade: San Pedro, Capela da Soidade, museum (fronts modelled in landmarks.js)
+6643 P w @12.6
+6644 P w @7.4
+6649 PP ww www @7.6
