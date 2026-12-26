@@ -7,6 +7,7 @@ import { life } from './life.js';
 import { Ride, BikeModel } from './bike.js';
 import { Cart, CartModel, Stack, CRATE, signs } from './cart.js';
 import { Deliveries, GOODS, MAIN } from './deliveries.js';
+import { music } from './music.js';
 import { quality, choose, LEVELS, ORDER } from './quality.js';
 import { style, setStyle, artSky, applyArtMood, stylizeScene } from './style.js';
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
@@ -29,6 +30,12 @@ function applyStyle(id) { // the game always starts in the photorealistic style
   setStyle(id); document.body.dataset.style = style.id;
   city?.setArt?.(style.id === 'art'); setTime(time); for (const b of document.querySelectorAll('#style button')) b.setAttribute('aria-pressed', b.value === style.id); $('stylebtn').textContent = `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`; return `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`;
 }
+function setBlocks(on) { // buildings without photographs as marked blocks
+  city.setDraft(on); city.lod.update({ x: 1e6, y: 0, z: 1e6 }); city.lod.update(cam.position); r.shadowMap.needsUpdate = true;
+  for (const b of document.querySelectorAll('#draft button')) b.setAttribute('aria-pressed', (b.value === 'blocks') === on); $('draftbtn').textContent = `Unfinished: ${on ? 'Blocks' : 'Estimated'}`; const n = v => v.toLocaleString('en'), D = city.draft;
+  return on ? `Unfinished buildings as blocks\n${n(D.list.length)} of ${n(D.total)} buildings are not based on a photograph yet` : 'Unfinished buildings: estimated look';
+}
+function setMusic(on) { music.set(on); $('musicbtn').textContent = `Music: ${on ? 'On' : 'Off'}`; return `Music: ${on ? 'on' : 'off'}`; }
 function setQuality(id, keep = true) {
   choose(id); if (keep) try { localStorage.setItem('lugo-quality', quality.id); } catch {}
   pixels(); fit(); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.setScalar(quality.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
@@ -121,7 +128,7 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
     leaves.instanceMatrix.needsUpdate = true;
   };
   addEventListener('keydown', e => { if (!started || e.repeat) return; keys[e.code] = true; if (/Space|Arrow/.test(e.code)) e.preventDefault();
-    ({ KeyV: () => { first = !first; look = [0, 0]; }, KeyT: () => say(setTime(time + 1)), KeyG: () => say(setQuality(ORDER[(ORDER.indexOf(quality.id) + 1) % ORDER.length])), KeyP: () => say(applyStyle(style.id === 'art' ? 'photo' : 'art')), KeyB: () => { bell(); spawnBellNotes(); chat(performance.now(), true); }, KeyM: () => toggle(!map), Escape: () => toggle(false), KeyE: climb, KeyF: handle, KeyC: () => { if (q.onWall) return say('Leave the wall first'); if (Math.abs(q.v) > 4) return say('Slow down first'); const back = vehicle(!walking); say((walking ? 'Hand truck' : 'Bike') + (back ? `\n${crates(back)} returned to the market` : '')); }, KeyR: () => { if (q.onWall) { let s = d.wall.loop.reduce((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) < Math.hypot(b[0] - q.x, b[1] - q.z) ? a : b); q.place(s[0], s[1], q.dir, true); } else go(q.x, q.z); }, KeyH: () => $('help').hidden = !$('help').hidden })[e.code]?.(); });
+    ({ KeyV: () => { first = !first; look = [0, 0]; }, KeyT: () => say(setTime(time + 1)), KeyG: () => say(setQuality(ORDER[(ORDER.indexOf(quality.id) + 1) % ORDER.length])), KeyP: () => say(applyStyle(style.id === 'art' ? 'photo' : 'art')), KeyX: () => say(setBlocks(!city.draft.on), 4200), KeyN: () => say(setMusic(!music.on)), KeyB: () => { bell(); spawnBellNotes(); chat(performance.now(), true); }, KeyM: () => toggle(!map), Escape: () => toggle(false), KeyE: climb, KeyF: handle, KeyC: () => { if (q.onWall) return say('Leave the wall first'); if (Math.abs(q.v) > 4) return say('Slow down first'); const back = vehicle(!walking); say((walking ? 'Hand truck' : 'Bike') + (back ? `\n${crates(back)} returned to the market` : '')); }, KeyR: () => { if (q.onWall) { let s = d.wall.loop.reduce((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) < Math.hypot(b[0] - q.x, b[1] - q.z) ? a : b); q.place(s[0], s[1], q.dir, true); } else go(q.x, q.z); }, KeyH: () => $('help').hidden = !$('help').hidden })[e.code]?.(); });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const x in keys) keys[x] = false; });
   r.domElement.onpointerdown = e => { drag = [e.clientX, e.clientY]; }; addEventListener('pointerup', () => { drag = null; }); addEventListener('pointermove', e => { if (!drag) return; look[0] -= (e.clientX - drag[0]) * .004; look[1] = Math.max(-.9, Math.min(.9, look[1] - (e.clientY - drag[1]) * .003)); drag = [e.clientX, e.clientY]; });
 
@@ -144,9 +151,11 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
     city.lod.update(cam.position); for (const o of moving) o.updateMatrixWorld(true); r.shadowMap.needsUpdate = tick++ % quality.every === 0; post.render(scene, cam);
   };
   await step('Light'); stylizeScene(scene); applyStyle(style.id); camera(0); city.lod.cam = cam; city.lod.update(cam.position); r.setRenderTarget(post.main); await r.compileAsync(scene, cam); r.setRenderTarget(null); frame(performance.now()); // the first frame is drawn before the button appears
-  $('load').hidden = true;$('stage').textContent = ''; $('choose').hidden = false; $('start').focus(); const begin = walk => { vehicle(walk); const p = run.depot; q.place(p.x, p.z, p.dir); snap = true; started = true; $('intro').hidden = true; $('hudbox').hidden = false; ac ??= new AudioContext(); }; $('start').onclick = () => begin(false); $('startcart').onclick = () => begin(true); vehicle(false);
+  $('load').hidden = true;$('stage').textContent = ''; $('choose').hidden = false; $('start').focus(); const begin = walk => { vehicle(walk); const p = run.depot; q.place(p.x, p.z, p.dir); snap = true; started = true; $('intro').hidden = true; $('hudbox').hidden = false; ac ??= new AudioContext(); music.start(ac).catch(console.warn); }; $('start').onclick = () => begin(false); $('startcart').onclick = () => begin(true); vehicle(false);
   for (const id of ORDER) { const b = document.createElement('button'); b.type = 'button'; b.value = id; b.textContent = LEVELS[id].name; b.onclick = () => setQuality(id); b.setAttribute('aria-pressed', id === quality.id); $('quality').append(b); }
   for (const [id, name] of [['photo', 'Photorealistic'], ['art', 'Artistic']]) { const b = document.createElement('button'); b.type = 'button'; b.value = id; b.textContent = name; b.onclick = () => applyStyle(id); b.setAttribute('aria-pressed', id === style.id); $('style').append(b); }
   $('stylebtn').onclick = () => applyStyle(style.id === 'art' ? 'photo' : 'art');
-  window.lugo = { above: (x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 1, 0), 0, 30).intersectObject(scene, true).filter(h => h.object.isMesh && !h.object.isInstancedMesh).map(h => h.distance)[0], quality, setQuality, style, setStyle: applyStyle, bellNotes: spawnBellNotes, run, vehicle, get walking() { return walking; }, bike, cart, alive, post, get q() { return q; }, w, d, scene, cam, r, city, setTime, go, nearest, view: f => { first = f; snap = true; }, look: (a, b) => { look = [a, b]; }, Ride, frame }; r.setAnimationLoop(frame); document.body.dataset.ready = '1';
+  for (const [id, name] of [['estimated', 'Estimated look'], ['blocks', 'Marked blocks']]) { const b = document.createElement('button'); b.type = 'button'; b.value = id; b.textContent = name; b.onclick = () => setBlocks(id === 'blocks'); $('draft').append(b); }
+  $('draftbtn').onclick = () => say(setBlocks(!city.draft.on), 4200); $('musicbtn').onclick = () => setMusic(!music.on); music.init(); setMusic(music.on); setBlocks(new URLSearchParams(location.search).has('blocks')); document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  window.lugo = { music, setBlocks, setMusic, above: (x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 1, 0), 0, 30).intersectObject(scene, true).filter(h => h.object.isMesh && !h.object.isInstancedMesh).map(h => h.distance)[0], quality, setQuality, style, setStyle: applyStyle, bellNotes: spawnBellNotes, run, vehicle, get walking() { return walking; }, bike, cart, alive, post, get q() { return q; }, w, d, scene, cam, r, city, setTime, go, nearest, view: f => { first = f; snap = true; }, look: (a, b) => { look = [a, b]; }, Ride, frame }; r.setAnimationLoop(frame); document.body.dataset.ready = '1';
 })().catch(e => { console.error(e); $('stage').textContent = 'Could not load the city: ' + e.message; });

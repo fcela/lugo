@@ -7,6 +7,7 @@ import { art, style } from './style.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
 import { lod, nearInstances } from './pool.js';
+import { draft, setDraft } from './draft.js';
 import { pavements } from './pavement.js';
 import { markings } from './markings.js';
 export { nearInstances };
@@ -23,7 +24,7 @@ export class Batch { // merges faces per material and 256 m tile
   // Walls crossed by a passage get an opening up to its ceiling.
   passages(list, w) { for (const p of list) { const q = longer(p, .6); for (let i = 2; i < q.length; i += 2) this.cuts.push([q[i - 2], q[i - 1], q[i], q[i + 1]]); } this.w = w; }
   open(x, z, r) { return this.cuts.some(([ax, az, bx, bz]) => { const ex = bx - ax, ez = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez))); return Math.hypot(ax + ex * t - x, az + ez * t - z) < r; }); }
-  get(mat, x, z) { const k = `${mat}|${Math.floor(x / CH)}|${Math.floor(z / CH)}`; let b = this.b.get(k); if (!b) this.b.set(k, b = { mat, p: [], n: [], u: [], c: [] }); return b; }
+  get(mat, x, z) { const k = `${mat}|${Math.floor(x / CH)}|${Math.floor(z / CH)}|${this.est ? 1 : 0}`; let b = this.b.get(k); if (!b) this.b.set(k, b = { est: this.est, mat, p: [], n: [], u: [], c: [] }); return b; }
   tri(b, A, B, C, ua, ub, uc, col, n) {
     if (!n) { const x1 = B[0] - A[0], y1 = B[1] - A[1], z1 = B[2] - A[2], x2 = C[0] - A[0], y2 = C[1] - A[1], z2 = C[2] - A[2]; n = [y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2]; const l = Math.hypot(...n) || 1; n = n.map(v => v / l); }
     b.p.push(A[0], A[1], A[2], B[0], B[1], B[2], C[0], C[1], C[2]); b.n.push(...n, ...n, ...n); b.u.push(...ua, ...ub, ...uc); for (const q of [A, B, C]) { const k = q[3] ?? 1; b.c.push(col[0] * k, col[1] * k, col[2] * k); }
@@ -53,7 +54,7 @@ export class Batch { // merges faces per material and 256 m tile
   build(scene) {
     for (const b of this.b.values()) {
       const g = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', b.p, 3], ['normal', b.n, 3], ['uv', b.u, 2], ['color', b.c, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, k));
-      const m = new THREE.Mesh(g, this.m[b.mat]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; scene.add(m);
+      const m = new THREE.Mesh(g, this.m[b.mat]); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; (b.est ? draft.real : scene).add(m);
     }
   }
 }
@@ -102,7 +103,8 @@ function terrain(scene, w, d) {
 // data/facades.txt describes real buildings: wall letter, then one string of openings per floor, ground floor first (see README).
 export const WALLS = { G: ['ashlar', '#ffffff'], R: ['rubble', '#ffffff'], w: ['plaster', '#f4f1ea'], c: ['plaster', '#eadcbc'], y: ['plaster', '#dfc78f'], o: ['plaster', '#cda078'], r: ['plaster', '#a4675a'], p: ['plaster', '#dcae9c'], g: ['plaster', '#a9c2a8'], b: ['plaster', '#9db4c6'], s: ['plaster', '#b9b9b6'], e: ['plaster', '#6f9276'], k: ['plaster', '#8a6a50'], m: ['plaster', '#d8a349'], d: ['plaster', '#56677a'], n: ['plaster', '#d3c3a4'], B: ['brick', '#ffffff'], T: ['brick', '#e8c9a0'], W: ['ware', '#ffffff'], S: ['slate', '#ffffff'], D: ['ware', '#6b7076'] };
 const CODE = { w: 'win', b: 'door', g: 'gal', k: 'wgal', G: 'strip', a: 'arch', W: 'pwin', B: 'pbal', m: 'mwin', M: 'mbal', s: 'shop', v: 'shop', d: 'hdoor', r: 'garage', l: 'grille', A: 'arc' }, SILL = { win: .62, door: .16, gal: 0, wgal: 0, strip: .72, arch: .22, pwin: .95, pbal: .12, mwin: .92, mbal: .1 };
-export function parseFacades(t) { const m = new Map(); for (const l of t.split('\n')) { const p = l.replace(/#.*/, '').trim().split(/\s+/), h = p.find(q => q[0] === '@'), on = p.find(q => q[0] === '^'); if (p.length >= 3) m.set(+p[0], { wall: p[1][0], base: p[1][1], h: h ? +h.slice(1) : 0, on: on?.slice(1), rows: p.slice(2).filter(q => q !== h && q !== on) }); } return m; }
+export function parseFacades(t) { const m = new Map(); for (const l of t.split('\n')) { const p = l.replace(/#.*/, '').trim().split(/\s+/), h = p.find(q => q[0] === '@'), on = p.find(q => q[0] === '^'); if (p.length >= 3) m.set(+p[0], { wall: p[1][0], base: p[1][1], h: h ? +h.slice(1) : 0, on: on?.slice(1), guess: p.includes('?'), rows: p.slice(2).filter(q => q !== h && q !== on && q !== '?') }); } return m; }
+const MODELLED = [[169.7, 71], [-45.9, 138.9]]; // Santiago A Nova and the bishop's palace
 function buildings(bt, w, d, fc, specs) {
   let index = -1; bt.passages(d.passages, w);
   // A building without a photograph borrows the description of one of its nearest described neighbours of similar height.
@@ -114,6 +116,7 @@ function buildings(bt, w, d, fc, specs) {
     index++; const o = b.r[0], hs = [], spec = specs.get(index) || borrow(b, index); for (let i = 0; i < o.length; i += 2) hs.push(w.terrain(o[i], o[i + 1]));
     if (b.own) continue; const lo = Math.min(...hs), hi = Math.max(...hs), mean = hs.reduce((a, c) => a + c, 0) / hs.length, top = b.bare ? w.terrain(...b.bare.at) + b.bare.h : Math.max(mean + (specs.get(index)?.h || b.h), hi + 2.4), old = w.insideWall(o[0], o[1]);
     if (b.market || b.cat) continue; // modelled in landmarks.js
+    const said = specs.get(index); bt.est = fc.est = !(b.bare || (said ? !said.guess : b.k === 'c' && MODELLED.some(([x, z]) => Math.hypot(o[0] - x, o[1] - z) < 1))); draft.total++; if (fc.est) draft.list.push([b, top]);
     if (b.k === 'r') { bt.cap('flat', b.r, () => top, WHITE); continue; }
     let style, tint = WHITE; const r = R();
     if (b.bare) { const c = lin(b.bare.c), white = lin('#ded9ce'); for (const ring of b.r) for (let i = 0; i < ring.length; i += 2) { const q = (i + 2) % ring.length, L = Math.hypot(ring[q] - ring[i], ring[q + 1] - ring[i + 1]), ya = w.terrain(ring[i], ring[i + 1]) - .4, yb = w.terrain(ring[q], ring[q + 1]) - .4; bt.wall('plaster', ring[i], ring[i + 1], ring[q], ring[q + 1], ya, yb, top, top, 0, L, 0, top - ya, c.map((v, k) => Math.min(1.6, v / white[k])), .8); } }
@@ -128,7 +131,7 @@ function buildings(bt, w, d, fc, specs) {
       if (plain) { const s = b.k === 'c' ? 4 : 6; bt.wall(style, ax, az, bx, bz, ya, yb, top, top, 0, L / s, 0, (top - ya) / s, tint, .6);
         if (b.k === 'w' && !party && L > 3.4) { const nx = (bz - az) / L, nz = -(bx - ax) / L, n = Math.max(1, Math.floor(L / 4.4)), door = R() * n | 0; for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = Math.max(...[-1.5, 0, 1.5].map(e => w.terrain(x + (bx - ax) / L * e, z + (bz - az) / L * e))); if ([-1.5, 0, 1.5].some(e => w.building(x + (bx - ax) / L * e + nx * .8, z + (bz - az) / L * e + nz * .8))) continue; if ((i - door) % 3 === 0 && top - y > 2.5) fc.add('garage', x, y, z, Math.atan2(nx, nz), R() * 97 | 0, Math.min(1, (top - .1 - y) / KIND.garage[3])); for (let q = y + 4; q < top - 2.4; q += 3.1) fc.add('strip', x, q, z, Math.atan2(nx, nz), i + (q | 0), 1); if ((i - door) % 3 && top - y > 2.9) fc.add('strip', x, Math.min(y + 1.2, top - 1.75), z, Math.atan2(nx, nz), i, .75); } } // garages and workshops: roller doors and wide windows
         continue; }
-      if ((party || L < 1.7) && L > 2.6 && r2 > .4 && top - ya > 5) { const nx = (bz - az) / L, nz = -(bx - ax) / L; for (let t = 1.2; t < L - 1; t += 1.9) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; if (!w.building(x + nx * 1.2, z + nz * 1.2) && !w.wallSolid(x + nx * 1.2, z + nz * 1.2) && R() < .8) fc.ivy.push([x, w.terrain(x, z), z, Math.atan2(nx, nz), 1, .7 + R() * .6]); } }
+      if ((party || L < 1.7) && L > 2.6 && r2 > .4 && top - ya > 5) { const nx = (bz - az) / L, nz = -(bx - ax) / L; for (let t = 1.2; t < L - 1; t += 1.9) { const x = ax + (bx - ax) * t / L, z = az + (bz - az) * t / L; if (!w.building(x + nx * 1.2, z + nz * 1.2) && !w.wallSolid(x + nx * 1.2, z + nz * 1.2) && R() < .8) fc.ivy.push(Object.assign([x, w.terrain(x, z), z, Math.atan2(nx, nz), 1, .7 + R() * .6], { est: fc.est })); } }
       if (spec?.on && !party && ![...spec.on].some(q => ({ n: bx - ax, s: ax - bx, e: bz - az, w: az - bz })[q] / L > .6)) { bt.wall('plaster', ax, az, bx, bz, ya, yb, top, top, 0, L, 0, top - ya, [.86, .87, .88], .8); continue; } // a side wall without openings
       if (party || L < 1.7) { const m = style === 'ashlar' ? 'ashlar' : style === 'stone' ? 'rubble' : old ? 'plaster' : 'blank', u = { ashlar: 4, blank: 6 }[m] || 1, k = m === 'plaster' ? tint.map(v => v * .8) : tint, clad = L > 1.7 && r2 < .45 && top - gTop > 2.5; bt.wall(m, ax, az, bx, bz, ya, yb, clad ? gTop : top, clad ? gTop : top, 0, L / u, 0, (top - ya) / u, k, .8); if (clad) bt.wall('slate', ax, az, bx, bz, gTop, gTop, top, top, 0, L / 5, 0, (top - gTop) / 5, WHITE); continue; }
       const nx = (bz - az) / L, nz = -(bx - ax) / L, rot = Math.atan2(nx, nz), base = { stone: 'rubble', render: 'plaster', gallery: 'plaster', modern: 'blank', brick: 'brick', ashlar: 'ashlar', ware: 'ware' }[style], unit = { blank: 6, ashlar: 4, ware: 6 }, gm = style === 'ashlar' ? 'ashlar' : old ? gStone ? 'ashlar' : base : 'ashlar', U = unit[gm] || 1, V = unit[base] || 1;
@@ -170,6 +173,7 @@ function buildings(bt, w, d, fc, specs) {
     } else if (!b.cat) { bt.cap(b.k === 'c' ? 'slate' : 'flat', b.r, () => top, old ? [.7, .72, .76] : WHITE); if (b.h > 9) for (let i = 0; i < o.length; i += 2) { const q = (i + 2) % o.length; bt.wall('blank', o[i], o[i + 1], o[q], o[q + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); bt.wall('blank', o[q], o[q + 1], o[i], o[i + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); } }
     else bt.cap('slate', b.r, () => top, WHITE);
   }
+  bt.est = fc.est = false;
 }
 
 // Side walls and ceiling of the passages through buildings.
@@ -343,11 +347,11 @@ function street(scene, w, d, cover) {
   return { lampList: lamps, cars: cars.length, lamps: lamps.length, night: v => { glow.emissiveIntensity = v * 2.4; for (const m of pools) m.visible = v > 0; } };
 }
 export async function buildCity(scene, w, d, step) {
-  await step('Streets'); const cover = terrain(scene, w, d);
+  scene.add(draft.real); await step('Streets'); const cover = terrain(scene, w, d);
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
   await step('Trees'); const setArt = trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
   const cd = pixels(cover);
-  return { cover, mats, stats, lod, fc, setArt, isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
+  return { cover, mats, stats, lod, fc, setArt, draft, setDraft: on => setDraft(on, scene, bt, w), isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }
