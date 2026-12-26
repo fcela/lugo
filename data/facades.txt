@@ -298,7 +298,6 @@
 3075 yG ddd bbbbb bbbbb
 3442 wR d l
 3449 cG ss Mm Mm Mm
-3776 gG rs mm mm
 4184 cG ss WG WG WG
 4228 gG ss mm mm mm
 4254 wG ss WMW WMW
@@ -364,3 +363,11 @@
 1374 kG s mm bb bb
 1452 sG s bb bb bb
 1407 sG ss mwm mwm mwm
+# Rúa de Chantada and Praza do Bispo Odoario
+3785 WW ss GG GG GG GG
+3776 nG sd mwm
+3779 kG dds bwbw bwbw bbbb
+3730 ee rd GG GG GG
+3755 gg dr www
+3744 wG sd wbw
+3489 bG ss bwbwbw bwbwbw bwbwbw aaaaaa

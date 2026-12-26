@@ -124,6 +124,12 @@ for (const e of osm) {
 const grid = new Map(), key = (x, z) => (x >> 5) + ',' + (z >> 5);
 parts.forEach(p => { const k = key(...centroid(p.o)); grid.has(k) ? grid.get(k).push(p) : grid.set(k, [p]); });
 const buildings = []; let clipped = 0;
+// `own`: not drawn as a building (the 1837 fort lies inside the Roman wall, the chapel is modelled in landmarks.js). `bare`: plain walls in one colour up to a common
+// height above a reference point; landmarks.js adds the openings seen in photographs.
+const OWN = new Set([1065939267, 372599256]), BARE = new Map([[372599251, { at: [-466.6, -32.9], h: 13, c: '#a9a69c' }], [372599337, { at: [-420.4, 2.1], h: 9.2, c: '#f3f1ea' }]]);
+{ // the police station is mapped in three parts under one roof
+  const ps = [372599251, 372599250, 372599244].map(i => parts.find(p => p.id === i)); const u = pc.union(...ps.map(p => [p.o])); if (u.length !== 1) throw new Error('police station parts do not join'); ps[0].o = open(u[0][0]); OWN.add(ps[1].id).add(ps[2].id);
+}
 let roofs = 0;
 const tidy = r => { // drop duplicate and collinear vertices
   let o = r.map(p => p.map(r1)), n;
@@ -140,7 +146,7 @@ const emit = (b, r) => {
   r = r.map((q, i) => wind(tidy(q), i === 0)).filter(q => q.length > 2 && Math.abs(area(q)) > 1); if (!r.length) return;
   const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k === 'h' ? 9 : 14) : null;
   if (roof) roofs++;
-  buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }) });
+  buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }), ...(OWN.has(b.id) && { own: 1 }), ...(BARE.has(b.id) && { bare: BARE.get(b.id) }) });
 };
 for (const b of raw) {
   const xs = b.o.map(p => p[0]), zs = b.o.map(p => p[1]), hit = [];
@@ -163,6 +169,7 @@ for (const e of osm) {
     if (e.id === 27067688 || (+t.layer >= 1 && t.highway === 'footway')) continue;
     if (+t.layer < 0 || t.tunnel === 'yes') continue;
     if (t.name === 'Rúa Dinán' && (t['parking:both'] || t['parking:right'])) { delete t['parking:both']; t['parking:right'] = 'diagonal'; t['parking:left'] = 'no_parking'; } // seen in 2025 street photos
+    if (e.id === 372599254) { delete t['parking:both']; t['parking:right'] = 'parallel'; t.width = '8.3'; } // Rúa de Chantada: a row of parked cars by the police station in 2020 street photos
     const lanes = +t.lanes || 0;
     const side = (k, s) => t[`${k}:${s}`] ?? t[`${k}:both`], PARK = { parallel: 2.1, diagonal: 4.4, perpendicular: 4.8 }, known = ['left', 'right'].some(s => side('parking', s)), foot = s => t.sidewalk ? (t.sidewalk === 'both' || t.sidewalk === s ? 1 : 0) : side('sidewalk', s) === 'no' ? 0 : 1;
     // pk: width of the parking strip on the left and right of the way's direction; f: whether each side has a pavement
@@ -241,7 +248,7 @@ const street = {}; {
   // stop and give-way nodes without a direction face the nearer end of their street, which is the junction
   street.bus = pick(t => t.highway === 'bus_stop').map(({ p, t }) => { const n = near(p, car, 20), a = n && n.D > .5 ? Math.atan2(n.x - p[0], n.z - p[1]) : 0; return out(...p, a, t.shelter === 'yes' ? 1 : 0); });
   const facing = f => pick(f).map(({ p }) => { const n = near(p, any, 15); return out(...p, n && n.D > .3 ? Math.atan2(n.x - p[0], n.z - p[1]) : 0); });
-  street.bins = facing(t => t.amenity === 'waste_basket'); street.bikes = facing(t => t.amenity === 'bicycle_parking'); street.recycling = facing(t => t.amenity === 'recycling'); street.water = facing(t => t.amenity === 'drinking_water'); street.post = facing(t => t.amenity === 'post_box'); street.bollards = pick(t => t.barrier === 'bollard').map(({ p }) => out(...p, 0)); street.benches = facing(t => t.amenity === 'bench');
+  street.bins = facing(t => t.amenity === 'waste_basket'); street.bikes = facing(t => t.amenity === 'bicycle_parking'); street.recycling = facing(t => t.amenity === 'recycling'); street.water = facing(t => t.amenity === 'drinking_water'); street.post = facing(t => t.amenity === 'post_box'); street.bollards = pick(t => t.barrier === 'bollard').map(({ p }) => out(...p, 0)); for (let t = 0; t < 48; t += 3.2) street.bollards.push(out(-516.4 + t * .919 + .8, -24.1 - t * .393 + 1.5, 0)); /* north side of Rúa de Chantada, from photographs */ street.benches = facing(t => t.amenity === 'bench');
   const lines = k => osm4.filter(e => e.type === 'way' && e.tags.barrier === k).map(e => [Math.min(3, parseFloat(e.tags.height) || 0), flat(line(e.geometry))]).filter(([, p]) => cx([p[0], p[1]])); street.hedges = lines('hedge'); street.walls = lines('wall'); street.fences = lines('fence');
   for (const e of osm4) if (e.type === 'way' && e.tags.natural === 'tree_row') { const g = line(e.geometry); let m = 0; for (let i = 1; i < g.length; i++) { const L = Math.hypot(g[i][0] - g[i - 1][0], g[i][1] - g[i - 1][1]); for (; m < L; m += 7) { const p = [g[i - 1][0] + (g[i][0] - g[i - 1][0]) * m / L, g[i - 1][1] + (g[i][1] - g[i - 1][1]) * m / L]; if (cx(p) && !built(p) && !trees.some(t => Math.hypot(t[0] - p[0], t[1] - p[1]) < 4)) trees.push([...p, 0]); } m -= L; } }
   console.log('street', Object.entries(street).map(([k, v]) => k + ' ' + v.length).join(', '));
