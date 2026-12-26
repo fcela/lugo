@@ -20,10 +20,10 @@ export class Post {
       gl_FragColor.rgb = mix(gl_FragColor.rgb, gl_FragColor.rgb * gl_FragColor.rgb * (3. - 2. * gl_FragColor.rgb), mix(.3, .12, art)); #include <colorspace_fragment>
       if (art > .001) {
         float st = max(1., floor(dpr * .95 + .5));
-        float tStep = floor(uTime * 3.0);
+        float tStep = floor(uTime * 4.2);
         vec2 c0 = (floor(gl_FragCoord.xy) + .5) * px;
-        // Gentle 3 fps stepped ink breathing (at most 1 device px on calm wave crests) so lines feel hand-drawn without jitter.
-        c0 += vec2(sin(c0.y * 34. + tStep * 2.13), cos(c0.x * 34. - tStep * 1.71)) * .54 * px;
+        // Cozy 4.2 fps stepped hand-drawn ink wobble (~40% of edge crests shift 1 device px) without rapid buzzing.
+        c0 += vec2(sin(c0.y * 82. + tStep * 2.13), cos(c0.x * 82. - tStep * 1.71)) * .62 * px;
         vec2 sx = vec2(px.x * st, 0.), sy = vec2(0., px.y * st);
         vec3 p0 = artP(c0); float z0 = -p0.z;
         vec3 pL = artP(c0 - sx), pR = artP(c0 + sx), pB = artP(c0 - sy), pT = artP(c0 + sy);
