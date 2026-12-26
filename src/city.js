@@ -193,20 +193,22 @@ function romanWall(bt, w, d) {
     }
   }
 }
-function gates(scene, w, d, mats) {
-  const mat = surface('ashlar', { vertexColors: false, side: THREE.DoubleSide });
-  const rail = new THREE.MeshStandardMaterial({ color: '#33373a', roughness: .5, metalness: .5 });
+// The ten gates: a granite arch through the wall, ringed with voussoirs, carrying the walk on top between two parapets.
+function gates(scene, w, d) {
+  const mat = surface('ashlar', { vertexColors: false, side: THREE.DoubleSide }), floor = surface('gravel', { vertexColors: false }), stones = [], decks = [];
   for (const g of d.gates) {
-    const y0 = w.terrain(g.x, g.z), top = w.wallTop(g.x, g.z) - y0 - .02, W = g.w / 2, P = W + d.wall.pier, rise = Math.min(W, g.h * .55), sp = g.h - rise;
-    const s = new THREE.Shape(); s.moveTo(-P, -1.5); s.lineTo(-W, -1.5); s.lineTo(-W, sp);
-    for (let i = 1; i <= 20; i++) { const a = Math.PI * (1 - i / 20); s.lineTo(Math.cos(a) * W, sp + Math.sin(a) * rise); }
-    s.lineTo(W, -1.5); s.lineTo(P, -1.5); s.lineTo(P, top); s.lineTo(-P, top); s.closePath();
-    const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(g.vz, 0, -g.vx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(g.vx, 0, g.vz));
-    const add = (geo, x, y, z, M = mat) => { geo.translate(x, y, z); geo.applyMatrix4(m4); geo.translate(g.x, y0, g.z); (M === rail ? rails : stones).push(geo.index ? geo.toNonIndexed() : geo); };
-    const stones = [], rails = [];
-    add(new THREE.ExtrudeGeometry(s, { depth: g.d, bevelEnabled: false }), 0, 0, -g.d / 2);
-    for (const e of [-1, 1]) { for (const h of [.35, .7, 1.05]) add(new THREE.BoxGeometry(P * 2, .05, .05), 0, top + h, e * (g.d / 2 - .25), rail); for (let i = -Math.floor(P); i <= P; i++) add(new THREE.BoxGeometry(.05, 1.05, .05), i, top + .52, e * (g.d / 2 - .25), rail); for (const q of [-1, 1]) for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(d.wall.pier + (i % 2 ? .1 : .3), sp / 7 - .05, .3), q * (W + d.wall.pier / 2), (i + .5) * sp / 7, e * g.d / 2); { const key = new THREE.BoxGeometry(.7, 1, .5); add(key, 0, g.h + .25, e * g.d / 2); } add(new THREE.BoxGeometry(P * 2 + .3, .3, .5), 0, top - .15, e * g.d / 2); }
+    const y0 = w.terrain(g.x, g.z), W = g.w / 2, P = W + d.wall.pier, D = g.d, rise = Math.min(W, g.h * .55), sp = g.h - rise, end = x => w.wallTop(g.x + g.vz * x, g.z - g.vx * x) - y0, tl = end(-P), tr = end(P); // local x runs along the wall, z through it
+    const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(g.vz, 0, -g.vx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(g.vx, 0, g.vz)).setPosition(g.x, y0, g.z);
+    const add = (geo, list = stones) => { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let k = 0; k < p.count; k++) { const a = Math.abs(n.getX(k)), b = Math.abs(n.getY(k)), c = Math.abs(n.getZ(k)); c >= a && c >= b ? u.setXY(k, p.getX(k), p.getY(k)) : a >= b ? u.setXY(k, p.getZ(k), p.getY(k)) : u.setXY(k, p.getX(k), p.getZ(k)); } geo.applyMatrix4(m4); list.push(geo); };
+    const slab = (pts, z0, z1, list) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); add(new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), list); }, arc = (a, k = 0) => [Math.cos(a) * (W + k), sp + Math.sin(a) * (rise + k)];
+    const hole = []; for (let i = 0; i <= 28; i++) hole.push(arc(Math.PI * (1 - i / 28)));
+    slab([[-P, -1.5], [-W, -1.5], ...hole, [W, -1.5], [P, -1.5], [P, tr - .04], [-P, tl - .04]], -D / 2, D / 2);
+    slab([[-P, tl - .1], [P, tr - .1], [P, tr], [-P, tl]], -D / 2, D / 2, decks);
+    const n = 2 * Math.round((Math.PI * (W + rise) / 2) / 1.3) + 1; for (let i = 0; i < n; i++) { const a = Math.PI * (i + .035) / n, b = Math.PI * (i + .965) / n, m = (a + b) / 2, key = i === n >> 1, k = Math.min(key ? 1.15 : i % 2 ? .95 : .75, Math.min(tl, tr) - g.h - .5); for (const e of [-1, 1]) slab([arc(a, -.03), arc(m, -.03), arc(b, -.03), arc(b, k), arc(m, k), arc(a, k)], ...(e < 0 ? [-D / 2 - (key ? .26 : .16), -D / 2 + .1] : [D / 2 - .1, D / 2 + (key ? .26 : .16)])); }
+    const rows = Math.max(3, Math.round(sp / .62)); for (const q of [-1, 1]) for (const e of [-1, 1]) for (let i = 0; i < rows; i++) add(new THREE.BoxGeometry(d.wall.pier - (i % 2 ? .28 : .04), sp / rows - .03, .3).translate(q * (W + (d.wall.pier - (i % 2 ? .28 : .04)) / 2 - .03), (i + .5) * sp / rows, e * D / 2)); // quoins
+    for (const e of [-1, 1]) { const h = w.insideWall(g.x + g.vx * e * (D / 2 + 2), g.z + g.vz * e * (D / 2 + 2)) ? .55 : 1.05, z = e * (D / 2 - .2); slab([[-P, tl - .3], [P, tr - .3], [P, tr - .02], [-P, tl - .02]], e * D / 2 - .2, e * D / 2 + .2); slab([[-P, tl], [P, tr], [P, tr + h], [-P, tl + h]], z - .22, z + .22); slab([[-P, tl + h], [P, tr + h], [P, tr + h + .12], [-P, tl + h + .12]], z - .29, z + .29); } // string course, parapet, coping
   }
+  for (const [l, m] of [[stones, mat], [decks, floor]]) { const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; scene.add(o); }
 }
 let coverPixels; const pixels = c => coverPixels ??= c.getContext('2d').getImageData(0, 0, c.width, c.height).data; // read once, shared by trees, kerbs and streets
 export function instances(scene, geo, mat, list, shadow = true) { // list of [x,y,z,rot,scale,colour?], split into tiles for culling
@@ -264,7 +266,7 @@ function street(scene, w, d, cover) {
     if (!isCar(r.k) && r.k !== 'pedestrian') continue; let acc = R() * 20, dash = 0; const park = [R() * 5, R() * 5], post = [1, 1];
     for (let i = 2; i < r.p.length; i += 2) {
       const ax = r.p[i - 2], az = r.p[i - 1], L = Math.hypot(r.p[i] - ax, r.p[i + 1] - az); if (L < .1) continue; const dx = (r.p[i] - ax) / L, dz = (r.p[i + 1] - az) / L, at = (t, s) => [ax + dx * t - dz * s, az + dz * t + dx * s];
-      for (; acc < L; acc += 27) { const s = r.k === 'pedestrian' ? 2.2 : kerb(r, 1) + .7, p = at(acc, s); if (free(...p)) lamps.push([p[0], w.terrain(...p), p[1], 0, 1]); } acc -= L;
+      for (; acc < L; acc += 27) { const s = r.k === 'pedestrian' ? 2.2 : kerb(r, 1) + .7, p = at(acc, s); if (free(...p) && !d.gates.some(g => Math.hypot(g.x - p[0], g.z - p[1]) < g.d / 2 + 16) && !d.lamps.some(l => Math.hypot(l[0] - p[0], l[1] - p[1]) < 14)) lamps.push([p[0], w.terrain(...p), p[1], 0, 1]); } acc -= L;
       // Parked cars only where the map records parking: 2.1 m strips hold cars in line, wider ones hold them side by side at an angle.
       if (r.pk) [-1, 1].forEach((s, k) => { const v = r.pk[k]; if (!v) return; const line = v < 3, gap = line ? 5.5 : 2.9; for (let m = park[k]; m < L; m += gap) if (R() < .8) { const p = at(m, s * (kerb(r, s) - v / 2)), a = line ? 0 : s * 1.05, ux = dx * Math.cos(a) - dz * Math.sin(a), uz = dz * Math.cos(a) + dx * Math.sin(a); if (w.bounds.x0 + 20 < p[0] && clear(...p, ux, uz) && free(...p) && free(p[0] + ux * 2, p[1] + uz * 2) && free(p[0] - ux * 2, p[1] - uz * 2) && !crossGrid.some(c => Math.hypot(c[0] - p[0], c[1] - p[1]) < 6)) cars.push([p[0], w.terrain(...p), p[1], Math.atan2(ux, uz) + (line && s < 0 && !r.o ? Math.PI : 0), 1, new THREE.Color(pick(['#e9e9e7', '#c9ccce', '#2b2e33', '#74797d', '#7c1f1f', '#24405e', '#f3f3f1', '#454a4c']))]); } park[k] = Math.max(0, park[k] + Math.ceil((L - park[k]) / gap) * gap - L); });
       if (r.pk) [-1, 1].forEach((s, k) => { if (r.pk[k]) for (let m = 0; m < L; m += 2) { const o = s * (kerb(r, s) - r.pk[k]); paint.push([at(m, o - .05), at(Math.min(L, m + 1), o - .05), at(Math.min(L, m + 1), o + .05), at(m, o + .05)]); } else if (/tertiary|secondary/.test(r.k) && r.e[k] - r.h[k] > 1.2 && r.e[k] - r.h[k] < 7.4) for (let m = post[k]; m < L; m += 2.4) { const p = at(m, s * (kerb(r, s) + .38)), c = w.px(...p); if (c >= 0 && ground[c] < 60 && ground[c + 1] > 150 && free(...p) && !crossGrid.some(c => Math.hypot(c[0] - p[0], c[1] - p[1]) < 5)) posts.push([p[0], w.terrain(...p), p[1], 0, 1]); } post[k] = Math.max(0, post[k] + Math.ceil((L - post[k]) / 2.4) * 2.4 - L); });

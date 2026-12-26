@@ -13,6 +13,7 @@ const res = await p.evaluate(() => {
   const pairs = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; }, out = { gates: {}, ramps: [] };
   const L = d.wall.loop.map(p => [p[0], p[1]]); out.wall = follow([...L, L[0]], true, false); out.wallReverse = follow([...L].reverse(), true, true);
   for (const g of d.gates) for (const s of [1, -1]) { const D = g.d / 2 + 5, P = t => [g.x + g.vx * t * s, g.z + g.vz * t * s]; out.gates[g.name + (s > 0 ? ' >' : ' <')] = (e => e.ok || e)(follow([P(-D), P(0), P(D)], false, false)); }
+  for (const g of d.gates) { const h = lugo.above(g.x, w.terrain(g.x, g.z) + 1.5, g.z) + 1.5; if (!(h > 3 && Math.abs(h - g.h) < .6)) out.gates[g.name + ' arch'] = { height: h, want: g.h }; }
   for (const R of w.rampSegs) { const e = follow(R.pts.map(p => [p[0], p[1]]), false, false, true); out.ramps.push([R.steps, e.ok, e.onWall ?? e]); }
   let n = 0, bad = []; for (const o of d.roads) { if (!/trunk|primary|secondary|tertiary|residential|living|pedestrian/.test(o.k)) continue; const P = pairs(o.p); if (P.some(q => q[0] < -900 || q[0] > 1100 || q[1] < -900 || q[1] > 1040)) continue; let l = 0; for (let i = 1; i < P.length; i++) l += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (l < 8) continue; n++; const e = follow(P, false, false); if (!e.ok) bad.push([o.n || o.k, e.at?.join() ?? 'timeout', e.why]); }
   out.streets = { tested: n, blocked: bad.length, bad: bad.slice(0, 40) }; return out;
