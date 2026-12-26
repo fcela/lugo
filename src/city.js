@@ -8,6 +8,8 @@ import facadeText from '../data/facades.txt?raw';
 import { carGeometry } from './car.js';
 import { dressing, tintLeaf } from './dressing.js';
 import { landmarks } from './landmarks.js';
+import { quality } from './quality.js';
+import { names } from './names.js';
 import { coverMap, isCar, kerb, HALF } from './world.js';
 const CH = 256;
 export class Batch { // merges faces per material and 256 m tile
@@ -208,7 +210,7 @@ export const lod = { f: [], update(p) { for (const f of this.f) f(p); } };
 export function nearInstances(scene, geo, mat, list, cell, dist, shadow = false) {
   const t = new Map(), out = []; for (const i of list) { const k = Math.floor(i[0] / cell) + ',' + Math.floor(i[2] / cell); (t.get(k) || t.set(k, []).get(k)).push(i); }
   const o = new THREE.Object3D(); for (const l of t.values()) { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((i, k) => { o.position.set(i[0], i[1], i[2]); o.rotation.set(i[6] || 0, i[3], 0, 'YXZ'); o.scale.set(1, i[5] || 1, i[4]); o.updateMatrix(); m.setMatrixAt(k, o.matrix); }); m.receiveShadow = true; m.castShadow = shadow; m.matrixAutoUpdate = false; m.visible = false; m.computeBoundingSphere(); scene.add(m); out.push(m); }
-  let ox = 1e9, oz = 0; lod.f.push(p => { if (Math.hypot(p.x - ox, p.z - oz) < 3) return; ox = p.x; oz = p.z; for (const m of out) { const b = m.boundingSphere; m.visible = Math.hypot(b.center.x - p.x, b.center.z - p.z) < b.radius + dist; } });
+  let ox = 1e9, oz = 0; lod.f.push(p => { if (Math.hypot(p.x - ox, p.z - oz) < 3) return; ox = p.x; oz = p.z; for (const m of out) { const b = m.boundingSphere; m.visible = Math.hypot(b.center.x - p.x, b.center.z - p.z) < b.radius + dist * quality.near; } });
 }
 function trees(scene, w, d, cover) {
   const M = models.trees, bark = surface('bark', { vertexColors: false, unit: 2 }), list = [], o = new THREE.Object3D(), c = new THREE.Color();
@@ -225,7 +227,7 @@ function trees(scene, w, d, cover) {
     return { nb: IM(m.branch, bark, 90, true), nl: IM(m.leaf, leaf, 90, true), fc: IM(crown(m), leaf, n, false), ft: IM(tr, bark, n, false) }; });
   { const P = [], U = [], N = []; for (let i = 0; i < 120; i++) { const a = R() * 6.3, q = .3 + Math.sqrt(R()) * 3, x = Math.cos(a) * q, z = Math.sin(a) * q, b = R() * 6.3, s = .035 + R() * .04, y = .015 + R() * .02; for (const [u, v] of [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { P.push(x + (Math.cos(b) * u - Math.sin(b) * v) * s, y + (u + v) * .008, z + (Math.sin(b) * u + Math.cos(b) * v) * s); U.push(u * .5 + .5, v * .5 + .5); N.push(0, 1, 0); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fl.push(IM(g, tintLeaf(new THREE.MeshStandardMaterial({ map: M[0].map, alphaTest: .35, side: THREE.DoubleSide, roughness: .9 })), 180, false)); }
   let lx = 1e9, lz = 0; lod.f.push(p => {
-    if (Math.hypot(p.x - lx, p.z - lz) < 4) return; lx = p.x; lz = p.z; const near = list.filter(t => Math.hypot(t.x - lx, t.z - lz) < 46).sort((a, b) => Math.hypot(a.x - lx, a.z - lz) - Math.hypot(b.x - lx, b.z - lz)).slice(0, 40), set = new Set(near), put = (m, t) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count++, t); }; for (const s of S) for (const k in s) s[k].count = 0; fl[0].count = 0; const W = c.set('#fff');
+    if (Math.hypot(p.x - lx, p.z - lz) < 4) return; lx = p.x; lz = p.z; const near = list.filter(t => Math.hypot(t.x - lx, t.z - lz) < 46).sort((a, b) => Math.hypot(a.x - lx, a.z - lz) - Math.hypot(b.x - lx, b.z - lz)).slice(0, quality.trees), set = new Set(near), put = (m, t) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count++, t); }; for (const s of S) for (const k in s) s[k].count = 0; fl[0].count = 0; const W = c.set('#fff');
     for (const t of list) { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.setScalar(t.s); o.updateMatrix(); const s = S[t.k]; if (Math.hypot(t.x - lx, t.z - lz) > 650) continue; if (set.has(t)) { put(s.nb, W); put(s.nl, t.c); o.rotation.set(-t.rx, 0, t.rz); o.scale.setScalar(1); o.updateMatrix(); put(fl[0], t.c); } else { put(s.fc, t.c); put(s.ft, W); } }
     for (const m of [...S.flatMap(s => Object.values(s)), fl[0]]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } });
 }
@@ -268,7 +270,7 @@ function street(scene, w, d) {
   const car = carGeometry(); car.far = [carGeometry(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .15, side: THREE.DoubleSide }), true];
   { const cells = new Map(), o = new THREE.Object3D(), all = []; for (const c of cars) { const k = Math.floor(c[0] / 48) + ',' + Math.floor(c[2] / 48); (cells.get(k) || cells.set(k, []).get(k)).push(c); }
     for (const l of cells.values()) { const mk = ([g, m, tint]) => { const x = new THREE.InstancedMesh(g, m, l.length); l.forEach((c, i) => { o.position.set(c[0], c[1], c[2]); const s = Math.sin(c[3]), k = Math.cos(c[3]); o.rotation.set(-Math.atan2(w.terrain(c[0] + s, c[2] + k) - w.terrain(c[0] - s, c[2] - k), 2), c[3], 0, 'YXZ'); o.updateMatrix(); x.setMatrixAt(i, o.matrix); if (tint) x.setColorAt(i, c[5]); }); x.castShadow = x.receiveShadow = true; x.computeBoundingSphere(); scene.add(x); return x; }; all.push([car.parts.map(mk), mk(car.far)]); }
-    let ox = 1e9, oz = 0; lod.f.push(p => { if (Math.hypot(p.x - ox, p.z - oz) < 3) return; ox = p.x; oz = p.z; for (const [n, f] of all) { const b = f.boundingSphere, near = Math.hypot(b.center.x - p.x, b.center.z - p.z) < b.radius + 28; for (const x of n) x.visible = near; f.visible = !near; } }); }
+    let ox = 1e9, oz = 0; lod.f.push(p => { if (Math.hypot(p.x - ox, p.z - oz) < 3) return; ox = p.x; oz = p.z; for (const [n, f] of all) { const b = f.boundingSphere, near = Math.hypot(b.center.x - p.x, b.center.z - p.z) < b.radius + 28 * quality.near; for (const x of n) x.visible = near; f.visible = !near; } }); }
   const n = w.bounds.size * HALF; for (const [x, , z, rot] of cars) for (let a = -2; a <= 2; a += .4) for (let b = -.8; b <= .8; b += .4) { const k = w.px(x + Math.sin(rot) * a + Math.cos(rot) * b, z + Math.cos(rot) * a - Math.sin(rot) * b); if (k >= 0) w.mask[k] = 255; }
   for (const a of d.areas) if (a.k === 'water') { let y = -1e9; const s = new THREE.Shape(); for (let i = 0; i < a.p.length; i += 2) { y = Math.max(y, w.terrain(a.p[i], a.p[i + 1])); s.lineTo ? i ? s.lineTo(a.p[i], a.p[i + 1]) : s.moveTo(a.p[i], a.p[i + 1]) : 0; } const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); g.translate(0, y + .3, 0); scene.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#3f6470', roughness: .06, side: THREE.DoubleSide }))); }
   return { lampList: lamps, car, cars: cars.length, lamps: lamps.length, night: v => { glow.emissiveIntensity = v * 2.4; for (const m of pools) m.visible = v > 0; } };
@@ -278,7 +280,7 @@ export async function buildCity(scene, w, d, step) {
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1; lod.f.push(p => fc.update(p));
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
-  await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d); dressing(scene, w, d, fc, stats.lampList, kerb);
+  await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d); dressing(scene, w, d, fc, stats.lampList, kerb); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
   const cd = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data;
   return { cover, mats, stats, lod, fc, isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }

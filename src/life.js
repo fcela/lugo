@@ -1,5 +1,6 @@
 // People, traffic, cafe terraces, wall vegetation, pigeons and rain.
 import * as THREE from 'three';
+import { quality } from './quality.js';
 import { instances, merged } from './city.js';
 import { models, poseMaterial } from './assets.js';
 let seed = 77; const R = () => ((seed = (seed * 48271) % 2147483647) / 2147483647), pick = a => a[R() * a.length | 0];
@@ -52,7 +53,7 @@ export function life(scene, w, d, city) {
       along(p.e, p.s, p.dir, T); let x = T.x - T.dz * p.off, z = T.z + T.dx * p.off; const far = Math.hypot(x - cam.position.x, z - cam.position.z);
       if (raining) umb.setMatrixAt(i, ZERO); if (far > 105) { p.x = 1e6; return; }
       const bx = q.x + Math.sin(q.dir) * 2 - x, bz = q.z + Math.cos(q.dir) * 2 - z, near = Math.hypot(bx, bz), want = near < (Math.abs(q.v) > .5 ? 4.5 : 2.6) ? (bx * -T.dz + bz * T.dx > 0 ? -1.3 : 1.3) : 0; p.side += (want - p.side) * Math.min(1, dt * 5); const sx = x - T.dz * p.side, sz = z + T.dx * p.side; if (p.e.wall || free(sx, sz)) { x = sx; z = sz; } if (!p.e.wall && !free(x, z)) { x = T.x; z = T.z; }
-      const y = p.e.wall ? w.wallTop(x, z) : w.terrain(x, z), rot = Math.atan2(T.dx, T.dz); p.rot ??= rot; p.rot += Math.atan2(Math.sin(rot - p.rot), Math.cos(rot - p.rot)) * Math.min(1, dt * 6); p.ph += p.v * dt / 1.42; p.x = x; p.z = z; if (far > 14 && (x - cam.position.x) * fx + (z - cam.position.z) * fz < -4) return; const k = crowd[p.m]; if (k.x.count < CAP) { o.position.set(x, y, z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.h); o.updateMatrix(); k.ph.array[k.x.count] = p.ph; k.x.setMatrixAt(k.x.count++, o.matrix); if (raining) umb.setMatrixAt(i, o.matrix); }
+      const y = p.e.wall ? w.wallTop(x, z) : w.terrain(x, z), rot = Math.atan2(T.dx, T.dz); p.rot ??= rot; p.rot += Math.atan2(Math.sin(rot - p.rot), Math.cos(rot - p.rot)) * Math.min(1, dt * 6); p.ph += p.v * dt / 1.42; p.x = x; p.z = z; if (far > 14 && (x - cam.position.x) * fx + (z - cam.position.z) * fz < -4) return; const k = crowd[p.m]; if (k.x.count < CAP && i < N * quality.people) { o.position.set(x, y, z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.h); o.updateMatrix(); k.ph.array[k.x.count] = p.ph; k.x.setMatrixAt(k.x.count++, o.matrix); if (raining) umb.setMatrixAt(i, o.matrix); }
     });
     for (const k of crowd) k.x.instanceMatrix.needsUpdate = k.ph.needsUpdate = true; umb.visible = raining; umb.instanceMatrix.needsUpdate = raining;
     let nc = 0, nf = 0; cars.forEach((c, i) => {

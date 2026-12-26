@@ -1,11 +1,12 @@
 // Windows, balconies, glazed galleries, shopfronts and doors: a textured panel for every opening, plus 3D joinery near the rider.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { quality } from './quality.js';
 import { Surf } from './textures.js';
 let s = 21; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647), CW = 512, COLS = 8, ROWS = 6;
 // name: [first cell, count, width m, height m]
 export const KIND = { win: [0, 5, 1.45, 1.95], door: [5, 4, 1.45, 2.72], gal: [9, 2, 3, 3.1], mwin: [11, 2, 1.8, 1.55], mbal: [13, 2, 2.5, 2.35], shop: [15, 8, 3, 3.35], hdoor: [23, 4, 1.7, 3], garage: [27, 1, 2.8, 2.75], grille: [28, 2, 1.35, 1.75], arch: [30, 2, 1.6, 2.6], pwin: [32, 4, 1.35, 1.5], pbal: [36, 3, 1.4, 2.35], wgal: [39, 1, 3, 3.1], strip: [40, 2, 3, 2.1], arc: [42, 1, 3.1, 3.5] };
-const SIGN = [['PANADERÍA', '#4a2c1c'], ['LIBRARÍA', '#20333d'], ['CAFÉ BAR', '#26221f'], ['FARMACIA', '#1d5a3a'], ['FROITARÍA', '#33502b'], ['TABERNA', '#54201f'], ['ZAPATARÍA', '#312d45'], ['FERRAXARÍA', '#3a4043']];
+const SHOPS = ['#4a2c1c', '#20333d', '#26221f', '#1d5a3a', '#33502b', '#54201f', '#312d45', '#3a4043'];
 function sheet() {
   const f = new Surf(CW * COLS, CW * ROWS, '#8d8a84', 120, 220), cell = (i, w, h, fn) => { const X = i % COLS * CW, Y = Math.floor(i / COLS) * CW, sx = CW / w, sy = CW / h; fn((x, y, a, b, c, H, r) => f.box(X + x * sx, Y + (h - y - b) * sy, a * sx, b * sy, c, H, r), X, Y, sx, sy); };
   const glow = (X, Y, x, y, a, b, sx, sy, h, c) => { f.e.fillStyle = c || (R() < .5 ? '#ffc071' : '#ffd9a0'); f.e.fillRect(X + x * sx, Y + (h - y - b) * sy, a * sx, b * sy); };
@@ -18,8 +19,8 @@ function sheet() {
   for (let i = 0; i < 2; i++) cell(9 + i, 3, 3.1, (B, ...a) => { B(0, 0, 3, 3.1, '#efede6', 150, 130); for (let k = 0; k < 4; k++) { B(.06 + k * .745, .12, .64, .62, '#e4e1d8', 120, 130); B(.13 + k * .745, .19, .5, .48, '#ebe9e1', 150, 130); for (let q = 0; q < 4; q++) pane(B, ...a, 3.1, .06 + k * .745, .84 + q * .54, .64, .48, i && k === 1, (k + q + i) % 3 ? 0 : .5); } });
   for (let i = 0; i < 2; i++) cell(11 + i, 1.8, 1.55, (B, ...a) => { B(0, 0, 1.8, 1.55, '#d9d8d4', 150, 120); pane(B, ...a, 1.55, .07, .07, .8, 1.41, i, i ? .5 : 0); pane(B, ...a, 1.55, .93, .07, .8, 1.41, i, .3); if (!i) for (let v = 0; v < 12; v++) B(.07, 1.48 - v * .055, 1.66, .045, '#c9c5b9', 150, 150); });
   for (let i = 0; i < 2; i++) cell(13 + i, 2.5, 2.35, (B, ...a) => { B(0, 0, 2.5, 2.35, '#d9d8d4', 150, 120); for (let k = 0; k < 3; k++) pane(B, ...a, 2.35, .06 + k * .81, .06, .76, 2.23, i && k === 1, [0, .6, .35][(k + i) % 3]); });
-  SIGN.forEach(([t, col], i) => cell(15 + i, 3, 3.35, (B, X, Y, sx, sy) => {
-    B(0, 0, 3, 3.35, col, 130, 110); B(.06, 2.72, 2.88, .56, col, 165, 110); f.c.fillStyle = '#efe3c8'; f.c.font = `600 ${.3 * sy}px Georgia, serif`; f.c.textAlign = 'center'; f.c.textBaseline = 'middle'; f.c.fillText(t, X + 1.5 * sx, Y + (3.35 - 2.99) * sy, 2.6 * sx);
+  SHOPS.forEach((col, i) => cell(15 + i, 3, 3.35, (B, X, Y, sx, sy) => {
+    B(0, 0, 3, 3.35, col, 130, 110); B(.06, 2.72, 2.88, .56, col, 165, 110);
     const shopw = (x, y, a, b) => { const c = f.c, px = X + x * sx, py = Y + (3.35 - y - b) * sy, w = a * sx, H = b * sy, g = c.createLinearGradient(0, py, 0, py + H); B(x, y, a, b, '#2a241d', 60, 18); g.addColorStop(0, '#806a4c'); g.addColorStop(.45, '#54432f'); g.addColorStop(1, '#2b231a'); c.fillStyle = g; c.fillRect(px, py, w, H); f.e.fillStyle = '#c99a5c'; f.e.fillRect(px, py, w, H); for (let r = 0; r < 3; r++) { const yy = py + H * (.35 + r * .25); c.fillStyle = '#3a2d20'; c.fillRect(px, yy, w, 5); for (let u = 4; u < w - 14;) { const bw = 8 + R() * 20, bh = 14 + R() * H * .15; c.fillStyle = `hsl(${[30, 210, 25, 140, 90, 10, 260, 200][i] + R() * 40},${8 + R() * 26}%,${26 + R() * 40}%)`; c.fillRect(px + u, yy - bh, bw, bh); u += bw + 2 + R() * 6; } } };
     shopw(.14, .5, 1.72, 2.1); B(.14, .1, 1.72, .32, col, 100, 120); shopw(2.02, .55, .82, 2.05); B(2.02, .1, .82, .4, col, 105, 120); B(1.93, .08, .06, 2.6, col, 180, 110); B(2.1, 1.1, .05, .4, '#c8a55a', 200, 60); }));
   const dc = ['#4a3020', '#23392f', '#3b2a22', '#5c5148']; for (let i = 0; i < 4; i++) cell(23 + i, 1.7, 3, (B, ...a) => { stone(B, 1.7, 3, .25, 0, 1.2, 2.72); B(.25, 0, 1.2, 2.72, '#1c1512', 40, 160); pane(B, ...a, 3, .3, 2.22, 1.1, .44, i === 1, 0); for (let k = 0; k < 2; k++) { B(.28 + k * .58, .02, .56, 2.14, dc[i], 95, 130); for (const [y, h] of [[.14, .5], [.74, .62], [1.46, .58]]) { B(.36 + k * .58, y, .4, h, dc[i], 60, 140); B(.4 + k * .58, y + .04, .32, h - .08, dc[i], 120, 120); } } B(.8, 1.05, .05, .14, '#b99a54', 200, 60); });
@@ -66,5 +67,5 @@ export class Facade {
     const N = 48, near = this.near = [], put = (geo, mat, list, col) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((i, k) => { o.position.set(i[0], i[1], i[2]); o.rotation.y = i[3]; o.scale.set(1, i[5], 1); o.updateMatrix(); im.setMatrixAt(k, o.matrix); if (col) im.setColorAt(k, this.c.set(col(i))); }); im.userData.cast = mat !== glass; im.matrixAutoUpdate = false; im.receiveShadow = true; im.computeBoundingSphere(); im.visible = false; this.scene.add(im); near.push([im, im.boundingSphere]); };
     for (const k in D3) { const t = new Map(); for (const i of this.l.get(k) || []) { const key = Math.floor(i[0] / N) + ',' + Math.floor(i[2] / N); (t.get(key) || t.set(key, []).get(key)).push(i); } for (const l of t.values()) { for (const [g, mm] of D3[k]) put(g, mm, l); if (k === 'shop') { const a = l.filter(i => (i[0] * 7 | 0) % 5 < 2); if (a.length) put(awn, cloth, a, i => ['#7b1f22', '#e9e1cd', '#27483a', '#2b3f5c', '#c99b3c'][i[4] % 5]); } } }
   }
-  update(p) { if (Math.hypot(p.x - this.ox, p.z - this.oz) < 3) return; this.ox = p.x; this.oz = p.z; for (const [m, b] of this.near) { const D = Math.hypot(b.center.x - p.x, b.center.z - p.z) - b.radius; m.visible = D < 75; if (m.userData.cast) m.castShadow = D < 25; } }
+  update(p) { if (Math.hypot(p.x - this.ox, p.z - this.oz) < 3) return; this.ox = p.x; this.oz = p.z; for (const [m, b] of this.near) { const D = Math.hypot(b.center.x - p.x, b.center.z - p.z) - b.radius; m.visible = D < 75 * quality.near; if (m.userData.cast) m.castShadow = D < 25; } }
 }

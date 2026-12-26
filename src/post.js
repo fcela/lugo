@@ -18,12 +18,15 @@ export class Post {
       gl_FragColor.rgb += (fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00583)))) - .5) / 255.; }`.replace(/; #include/g, ';\n#include') });
   }
   setSize(w, h) { w |= 0; h |= 0; this.main.setSize(w, h); for (const t of [this.ao, this.ao2]) t.setSize(w >> 1, h >> 1); for (const t of [this.b1, this.b2]) t.setSize(w >> 2, h >> 2); this.w = w; this.h = h; }
+  // samples: edge smoothing; ao: contact shading; glow: light around bright areas
+  options({ samples, ao, glow }) { if (this.main.samples !== samples) { this.main.samples = samples; this.main.dispose(); } if (this.ao1 !== ao || this.glow !== glow) { this.ao1 = ao; this.glow = glow; for (const [on, t, c] of [[ao, this.ao, 0xffffff], [glow, this.b1, 0]]) if (!on) { const old = this.r.getClearColor(new THREE.Color()), a = this.r.getClearAlpha(); this.r.setRenderTarget(t); this.r.setClearColor(c, 1); this.r.clear(); this.r.setRenderTarget(null); this.r.setClearColor(old, a); } } }
   pass(m, to) { this.mesh.material = m; this.r.setRenderTarget(to); this.r.render(this.scene, this.cam); }
   render(scene, cam) {
     const r = this.r, { w, h } = this; r.setRenderTarget(this.main); r.render(scene, cam); this.info = { calls: r.info.render.calls, triangles: r.info.render.triangles }; const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
+    if (this.ao1 !== false) {
     for (const m of [this.mAO, this.mBlur]) { m.uniforms.n.value = cam.near; m.uniforms.f.value = cam.far; } this.mAO.uniforms.k.value.set(Math.tan(cam.fov * Math.PI / 360) * cam.aspect, Math.tan(cam.fov * Math.PI / 360)); this.mAO.uniforms.px.value.set(1 / w, 1 / h); this.pass(this.mAO, this.ao);
-    const B = this.mBlur.uniforms; B.t.value = this.ao.texture; B.d.value.set(2 / w, 0); this.pass(this.mBlur, this.ao2); B.t.value = this.ao2.texture; B.d.value.set(0, 2 / h); this.pass(this.mBlur, this.ao);
-    this.mBright.uniforms.t.value = this.main.texture; this.mBright.uniforms.d.value.set(1.5 / w, 1.5 / h); this.pass(this.mBright, this.b1); const G = this.mGauss.uniforms; G.t.value = this.b1.texture; G.d.value.set(5 / w, 0); this.pass(this.mGauss, this.b2); G.t.value = this.b2.texture; G.d.value.set(0, 5 / h); this.pass(this.mGauss, this.b1);
+    const B = this.mBlur.uniforms; B.t.value = this.ao.texture; B.d.value.set(2 / w, 0); this.pass(this.mBlur, this.ao2); B.t.value = this.ao2.texture; B.d.value.set(0, 2 / h); this.pass(this.mBlur, this.ao); }
+    if (this.glow !== false) { this.mBright.uniforms.t.value = this.main.texture; this.mBright.uniforms.d.value.set(1.5 / w, 1.5 / h); this.pass(this.mBright, this.b1); const G = this.mGauss.uniforms; G.t.value = this.b1.texture; G.d.value.set(5 / w, 0); this.pass(this.mGauss, this.b2); G.t.value = this.b2.texture; G.d.value.set(0, 5 / h); this.pass(this.mGauss, this.b1); }
     this.pass(this.mOut, null); r.shadowMap.autoUpdate = auto;
   }
 }
