@@ -12,22 +12,22 @@ import { style, setStyle, artSky, applyArtMood, stylizeScene } from './style.js'
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const paint = () => new Promise(r => setTimeout(r, 0)), STEPS = 10; let done = 0; const step = async t => { $('stage').textContent = t + '…'; $('bar').style.width = Math.min(100, ++done / STEPS * 100) + '%'; await paint(); };
 const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-const saved = (() => { try { return localStorage.getItem('lugo-quality'); } catch { return null; } })(); choose(Q.get('q') || saved); const savedStyle = (() => { try { return localStorage.getItem('lugo-style'); } catch { return null; } })(); setStyle(Q.get('style') || savedStyle); let ratio; const pixels = () => { ratio = Math.min(devicePixelRatio, quality.scale); r.setPixelRatio(ratio); r.setSize(innerWidth, innerHeight); }; pixels(); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; $('view').append(r.domElement); const post = new Post(r), fit = () => { post.setSize(innerWidth * ratio, innerHeight * ratio); post.ao1 = post.glow = undefined; post.options(quality); }; fit();
+const saved = (() => { try { return localStorage.getItem('lugo-quality'); } catch { return null; } })(); choose(Q.get('q') || saved); const savedStyle = (() => { try { return localStorage.getItem('lugo-style'); } catch { return null; } })(); setStyle(Q.get('style') || savedStyle); document.body.dataset.style = style.id; let ratio; const pixels = () => { ratio = Math.min(devicePixelRatio, quality.scale); r.setPixelRatio(ratio); r.setSize(innerWidth, innerHeight); }; pixels(); r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping; $('view').append(r.domElement); const post = new Post(r), fit = () => { post.setSize(innerWidth * ratio, innerHeight * ratio); post.ao1 = post.glow = undefined; post.options(quality); }; fit();
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, .1, 5000);
 addEventListener('resize', () => { pixels(); fit(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); });
 const sun = new THREE.DirectionalLight('#fff', 3), hemi = new THREE.HemisphereLight('#cfdae2', '#94897a', 1); sun.castShadow = true; sun.shadow.mapSize.setScalar(quality.shadow); Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 500 }); sun.shadow.normalBias = .06; sun.shadow.bias = -.0004; scene.add(sun, sun.target, hemi);
 // sky, turn (degrees the sky is rotated from the compass direction its sun was aligned to), sun elevation and azimuth from north, sun colour and strength, sky light, sky brightness, fog, exposure, window light
 const TIMES = [['Afternoon', 'day', -52, 40, 232, '#ffe2b8', 5.2, 1.25, 1.3, '#c9d3db', .82, 0], ['Midday', 'day', 0, 48, 180, '#fff3e2', 4.4, 1.7, 1.2, '#bccbd8', .74, 0], ['Morning', 'late', 140, 26, 105, '#ffd6a6', 4.2, 2.2, 1.1, '#cfd1cd', .8, 0], ['Dusk', 'dusk', 0, 5, 292, '#ff9a5c', 1.3, .42, .8, '#8f8794', .95, 1.1], ['Rain', 'rain', 0, 38, 200, '#dfe6ea', .45, .75, .9, '#a4acb1', .8, .3, 1]];
-scene.fog = new THREE.Fog('#c5d2dc', 90, 1500); const skies = {}; let time = 0, city, alive, dirSun = new THREE.Vector3(); hemi.color.set('#fff0dc'); hemi.groundColor.set('#cdb795');
+scene.fog = new THREE.Fog('#c5d2dc', 90, 1500); const skies = {}; let time = 0, city, alive, leaves = null, dirSun = new THREE.Vector3(); hemi.color.set('#fff0dc'); hemi.groundColor.set('#cdb795');
 function setTime(i) {
   time = i % TIMES.length; const [name, k, turn, el, az, c, I, env, bg, fog, ex, lit, rainy = 0] = TIMES[time], e = el * Math.PI / 180, a = az * Math.PI / 180; dirSun.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
   if (style.id === 'art') { const am = applyArtMood(time, post); scene.background = artSky(time); scene.backgroundIntensity = 1; scene.environmentIntensity = env * .35; hemi.intensity = am.hemi; scene.fog.near = am.near; scene.fog.far = Math.min(am.far, quality.far); scene.fog.color.set(am.fog); r.toneMappingExposure = am.ex; post.mOut.uniforms.warm.value = am.warm; post.mOut.uniforms.sat.value = am.sat; } else { scene.background = skies[k].bg; scene.backgroundIntensity = bg; scene.environmentIntensity = env; hemi.intensity = lit ? .12 : .75; scene.fog.near = rainy ? 30 : 90; scene.fog.far = Math.min(rainy ? 620 : 1500, quality.far); scene.fog.color.set(fog); r.toneMappingExposure = ex; post.mOut.uniforms.warm.value = rainy ? 0 : 1; post.mOut.uniforms.sat.value = 1.12; }
-  scene.environment = skies[k].env; scene.backgroundRotation.y = scene.environmentRotation.y = turn * Math.PI / 180; wet.value = rainy; cam.far = quality.id === 'best' ? 5000 : scene.fog.far + 20; cam.updateProjectionMatrix(); alive?.rain(!!rainy); alive?.lights(lit > 0); city?.stats.night(lit); sun.color.set(c); sun.intensity = I;
+  scene.environment = skies[k].env; scene.backgroundRotation.y = scene.environmentRotation.y = turn * Math.PI / 180; wet.value = rainy; cam.far = quality.id === 'best' ? 5000 : scene.fog.far + 20; cam.updateProjectionMatrix(); alive?.rain(!!rainy); alive?.lights(lit > 0); city?.stats.night(lit); if (leaves) { leaves.visible = style.id === 'art' && !rainy; leaves.material.color.set(time === 3 ? '#c99aa0' : '#ffffff'); } sun.color.set(c); sun.intensity = I;
   if (city) for (const m of Object.values(city.mats)) if (m.userData.lit) m.emissiveIntensity = lit; return name;
 }
 function applyStyle(id, keep = true) {
-  setStyle(id); if (keep) try { localStorage.setItem('lugo-style', style.id); } catch {}
-  setTime(time); for (const b of document.querySelectorAll('#style button')) b.setAttribute('aria-pressed', b.value === style.id); $('stylebtn').textContent = `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`; return `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`;
+  setStyle(id); document.body.dataset.style = style.id; if (keep) try { localStorage.setItem('lugo-style', style.id); } catch {}
+  city?.setArt?.(style.id === 'art'); setTime(time); for (const b of document.querySelectorAll('#style button')) b.setAttribute('aria-pressed', b.value === style.id); $('stylebtn').textContent = `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`; return `Style: ${style.id === 'art' ? 'Artistic' : 'Photo'}`;
 }
 function setQuality(id, keep = true) {
   choose(id); if (keep) try { localStorage.setItem('lugo-quality', quality.id); } catch {}
@@ -82,8 +82,46 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
   const chat = (now, rung) => { if (now > talk + (rung ? 0 : 9000) || rung) { const n = alive.people.filter(p => p.x < 1e5 && Math.hypot(p.x - q.x, p.z - q.z) < (rung ? 9 : 5.5) && (p.x - q.x) * Math.sin(q.dir) + (p.z - q.z) * Math.cos(q.dir) > 1.5)[0]; if (n) { who = n; talk = now; const l = rung ? BELL : LINES; $('say').textContent = l[Math.random() * l.length | 0]; } } const on = who && now - talk < 2600 && who.x < 1e5; if (on) { sv.set(who.x, (who.e.wall ? w.wallTop(who.x, who.z) : w.terrain(who.x, who.z)) + 1.95, who.z).project(cam); $('say').style.transform = `translate(${(sv.x * .5 + .5) * innerWidth}px,${(-sv.y * .5 + .5) * innerHeight}px) translate(-50%,-100%)`; } $('say').hidden = !on || sv.z > 1; };
   const nearGate = () => d.gates.find(g => Math.hypot(g.x - q.x, g.z - q.z) < 22);
   const climb = () => { if (walking) return say('The hand truck stays at street level\nPress C for the bike'); if (q.onWall) { go(q.x, q.z); say('Back at street level'); return; } const g = nearGate(); if (!g) return say('Go to a gate, then press E to climb the wall'); const L = d.wall.loop; let bi = 0, bd = 1e9; L.forEach((p, i) => { const D = Math.hypot(p[0] - g.x, p[1] - g.z); if (D < bd) { bd = D; bi = i; } }); const a = L[bi], b = L[(bi + 2) % L.length]; q.place(a[0], a[1], Math.atan2(b[0] - a[0], b[1] - a[1]), true); say('On the wall walk'); };
+  const spawnBellNotes = () => {
+    if (style.id !== 'art') return;
+    const baseY = innerHeight * (first ? .64 : .37), baseX = innerWidth * .5, syms = ['♪', '♫', '♩', '♪'];
+    syms.forEach((sym, i) => {
+      const el = document.createElement('span'); el.className = 'bell-note'; el.textContent = sym;
+      el.style.left = `${baseX + (i - 1.5) * 32 + (Math.random() - .5) * 14}px`;
+      el.style.top = `${baseY + (Math.random() - .5) * 12}px`;
+      el.style.setProperty('--dx', `${(i - 1.5) * 24 + (Math.random() - .5) * 18}px`);
+      el.style.setProperty('--rot', `${(Math.random() - .5) * 40}deg`);
+      el.style.animationDelay = `${i * 80}ms`;
+      el.onanimationend = () => el.remove();
+      $('hudbox').append(el);
+    });
+  };
+  // Drifting pastel autumn leaves (strictly visible in Artistic mode when not raining).
+  const leafCount = 96, leafGeo = new THREE.ShapeGeometry(new THREE.Shape().moveTo(0, -.11).quadraticCurveTo(.095, -.02, 0, .11).quadraticCurveTo(-.095, -.02, 0, -.11), 5);
+  leaves = new THREE.InstancedMesh(leafGeo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), leafCount);
+  leaves.frustumCulled = false; leaves.visible = false;
+  const leafData = [], leafObj = new THREE.Object3D(), LEAF_COLS = ['#f4bf5e', '#ef906d', '#e77d72', '#f7dc84', '#dba163', '#a7c27d'];
+  for (let i = 0; i < leafCount; i++) {
+    leafData.push({ x: (Math.random() - .5) * 34, y: Math.random() * 11, z: (Math.random() - .5) * 34, vy: .38 + Math.random() * .42, ph: Math.random() * 6.28, s: .85 + Math.random() * .8 });
+    leaves.setColorAt(i, new THREE.Color(LEAF_COLS[i % LEAF_COLS.length]));
+  }
+  leaves.instanceColor.needsUpdate = true; scene.add(leaves);
+  const updateLeaves = (dt, t) => {
+    if (!leaves.visible) return;
+    const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+    for (let i = 0; i < leafCount; i++) {
+      const L = leafData[i]; L.y -= L.vy * dt; if (L.y < 0) L.y += 11;
+      const wx = ((L.x - cx + Math.sin(t * .7 + L.ph) * .9) % 34 + 51) % 34 - 17 + cx;
+      const wz = ((L.z - cz + Math.cos(t * .55 + L.ph) * .9) % 34 + 51) % 34 - 17 + cz;
+      const wy = cy - 3.5 + L.y, d2 = (wx - cx) ** 2 + (wy - cy) ** 2 + (wz - cz) ** 2;
+      leafObj.position.set(wx, wy, wz);
+      leafObj.rotation.set(Math.sin(t * 1.4 + L.ph) * .65, t * .75 + L.ph * 1.7, Math.sin(t * 2.0 + L.ph) * .6);
+      leafObj.scale.setScalar(d2 < 3.2 ? 0 : L.s); leafObj.updateMatrix(); leaves.setMatrixAt(i, leafObj.matrix);
+    }
+    leaves.instanceMatrix.needsUpdate = true;
+  };
   addEventListener('keydown', e => { if (!started || e.repeat) return; keys[e.code] = true; if (/Space|Arrow/.test(e.code)) e.preventDefault();
-    ({ KeyV: () => { first = !first; look = [0, 0]; }, KeyT: () => say(setTime(time + 1)), KeyG: () => say(setQuality(ORDER[(ORDER.indexOf(quality.id) + 1) % ORDER.length])), KeyP: () => say(applyStyle(style.id === 'art' ? 'photo' : 'art')), KeyB: () => { bell(); chat(performance.now(), true); }, KeyM: () => toggle(!map), Escape: () => toggle(false), KeyE: climb, KeyF: handle, KeyC: () => { if (q.onWall) return say('Leave the wall first'); if (Math.abs(q.v) > 4) return say('Slow down first'); const back = vehicle(!walking); say((walking ? 'Hand truck' : 'Bike') + (back ? `\n${crates(back)} returned to the market` : '')); }, KeyR: () => { if (q.onWall) { let s = d.wall.loop.reduce((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) < Math.hypot(b[0] - q.x, b[1] - q.z) ? a : b); q.place(s[0], s[1], q.dir, true); } else go(q.x, q.z); }, KeyH: () => $('help').hidden = !$('help').hidden })[e.code]?.(); });
+    ({ KeyV: () => { first = !first; look = [0, 0]; }, KeyT: () => say(setTime(time + 1)), KeyG: () => say(setQuality(ORDER[(ORDER.indexOf(quality.id) + 1) % ORDER.length])), KeyP: () => say(applyStyle(style.id === 'art' ? 'photo' : 'art')), KeyB: () => { bell(); spawnBellNotes(); chat(performance.now(), true); }, KeyM: () => toggle(!map), Escape: () => toggle(false), KeyE: climb, KeyF: handle, KeyC: () => { if (q.onWall) return say('Leave the wall first'); if (Math.abs(q.v) > 4) return say('Slow down first'); const back = vehicle(!walking); say((walking ? 'Hand truck' : 'Bike') + (back ? `\n${crates(back)} returned to the market` : '')); }, KeyR: () => { if (q.onWall) { let s = d.wall.loop.reduce((a, b) => Math.hypot(a[0] - q.x, a[1] - q.z) < Math.hypot(b[0] - q.x, b[1] - q.z) ? a : b); q.place(s[0], s[1], q.dir, true); } else go(q.x, q.z); }, KeyH: () => $('help').hidden = !$('help').hidden })[e.code]?.(); });
   addEventListener('keyup', e => { keys[e.code] = false; }); addEventListener('blur', () => { for (const x in keys) keys[x] = false; });
   r.domElement.onpointerdown = e => { drag = [e.clientX, e.clientY]; }; addEventListener('pointerup', () => { drag = null; }); addEventListener('pointermove', e => { if (!drag) return; look[0] -= (e.clientX - drag[0]) * .004; look[1] = Math.max(-.9, Math.min(.9, look[1] - (e.clientY - drag[1]) * .003)); drag = [e.clientX, e.clientY]; });
 
@@ -100,7 +138,7 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
   const frame = now => {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (started && !map) { const K = keys, i = { go: K.KeyW || K.ArrowUp, brake: K.KeyS || K.ArrowDown, turn: (K.KeyA || K.ArrowLeft ? 1 : 0) - (K.KeyD || K.ArrowRight ? 1 : 0), sprint: K.ShiftLeft || K.ShiftRight, hop: K.Space }; for (let n = 0; n < 2; n++) q.step(dt / 2, i); }
-    if (!map) alive.update(dt, q, cam); if (walking) { push.load = run.load.length; cart.update(q, first, run.load); } else { bike.update(q, first); rack.show(run.load); } camera(dt); rolling(Math.abs(q.v) * (walking ? 2.2 : 1)); hush(wet.value); sun.target.position.set(Math.round(q.x + Math.sin(q.dir) * 40), q.y, Math.round(q.z + Math.cos(q.dir) * 40)); sun.position.copy(sun.target.position).addScaledVector(dirSun, 250);
+    if (!map) alive.update(dt, q, cam); if (walking) { push.load = run.load.length; cart.update(q, first, run.load); } else { bike.update(q, first); rack.show(run.load); } camera(dt); updateLeaves(dt, now * .001); rolling(Math.abs(q.v) * (walking ? 2.2 : 1)); hush(wet.value); sun.target.position.set(Math.round(q.x + Math.sin(q.dir) * 40), q.y, Math.round(q.z + Math.cos(q.dir) * 40)); sun.position.copy(sun.target.position).addScaledVector(dirSun, 250);
     city.stats.furniture.update(now); if (started) { chat(now); if (!told && quality.id !== 'fast' && !document.hidden && !map) { slow = now - lastFrame > 40 && now - lastFrame < 1000 ? slow + (now - lastFrame) : Math.max(0, slow - 60); if (slow > 5000) { told = true; say('Running slowly?\nPress G for faster graphics', 6000); } } } lastFrame = now;
     if (now - hud > 120) { hud = now; const g = nearGate(); $('speed').textContent = Math.round(Math.abs(q.v) * 3.6); place(now); $('prompt').textContent = q.onWall ? 'E: return to the street' : g && !walking ? `${g.name} · E: climb the wall` : ''; { const n = !q.onWall && run.near(q.x, q.z); if (n?.depot && run.load.length < run.capacity && run.orders.some(o => run.waiting(o) > 0)) $('prompt').textContent = 'F: load crates'; else if (n?.order && run.loaded(n.order)) $('prompt').textContent = `F: deliver to ${n.stop.name}`; const t = run.target(q.x, q.z), dx = t.x - q.x, dz = t.z - q.z, m = Math.hypot(dx, dz); $('goal').textContent = `${t.name} · ${m < 1000 ? Math.round(m / 5) * 5 + ' m' : (m / 1000).toFixed(1) + ' km'}`; $('arrow').style.transform = `rotate(${q.dir - Math.atan2(dx, dz)}rad)`; boards.update(!q.onWall); } drawMini(); if (started) for (const f of all) if (!found.has(f.name) && !q.onWall && Math.hypot(f.x - q.x, f.z - q.z) < f.d) { found.add(f.name); localStorage.setItem('lugo-found', JSON.stringify([...found])); count(); const g = d.gates.find(g => g.name === f.name), t = FACT[f.name] || (g?.date ? `Opened in ${g.date}` : ''); say(f.name + (t ? '\n' + t : ''), 4200); } }
     city.lod.update(cam.position); for (const o of moving) o.updateMatrixWorld(true); r.shadowMap.needsUpdate = tick++ % quality.every === 0; post.render(scene, cam);
@@ -110,5 +148,5 @@ const FACT = { 'Monumento ao Bimilenario': 'A bronze eagle on a 15 m granite col
   for (const id of ORDER) { const b = document.createElement('button'); b.type = 'button'; b.value = id; b.textContent = LEVELS[id].name; b.onclick = () => setQuality(id); b.setAttribute('aria-pressed', id === quality.id); $('quality').append(b); }
   for (const [id, name] of [['photo', 'Photorealistic'], ['art', 'Artistic']]) { const b = document.createElement('button'); b.type = 'button'; b.value = id; b.textContent = name; b.onclick = () => applyStyle(id); b.setAttribute('aria-pressed', id === style.id); $('style').append(b); }
   $('stylebtn').onclick = () => applyStyle(style.id === 'art' ? 'photo' : 'art');
-  window.lugo = { above: (x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 1, 0), 0, 30).intersectObject(scene, true).filter(h => h.object.isMesh && !h.object.isInstancedMesh).map(h => h.distance)[0], quality, setQuality, style, setStyle: applyStyle, run, vehicle, get walking() { return walking; }, bike, cart, alive, post, get q() { return q; }, w, d, scene, cam, r, city, setTime, go, nearest, view: f => { first = f; snap = true; }, look: (a, b) => { look = [a, b]; }, Ride, frame }; r.setAnimationLoop(frame); document.body.dataset.ready = '1';
+  window.lugo = { above: (x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y, z), new THREE.Vector3(0, 1, 0), 0, 30).intersectObject(scene, true).filter(h => h.object.isMesh && !h.object.isInstancedMesh).map(h => h.distance)[0], quality, setQuality, style, setStyle: applyStyle, bellNotes: spawnBellNotes, run, vehicle, get walking() { return walking; }, bike, cart, alive, post, get q() { return q; }, w, d, scene, cam, r, city, setTime, go, nearest, view: f => { first = f; snap = true; }, look: (a, b) => { look = [a, b]; }, Ride, frame }; r.setAnimationLoop(frame); document.body.dataset.ready = '1';
 })().catch(e => { console.error(e); $('stage').textContent = 'Could not load the city: ' + e.message; });
