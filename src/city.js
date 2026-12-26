@@ -9,6 +9,7 @@ import { carGeometry } from './car.js';
 import { dressing, tintLeaf } from './dressing.js';
 import { landmarks } from './landmarks.js';
 import { quality } from './quality.js';
+import { furniture } from './furniture.js';
 import { names } from './names.js';
 import { coverMap, isCar, kerb, HALF } from './world.js';
 const CH = 256;
@@ -207,6 +208,7 @@ function gates(scene, w, d, mats) {
     for (const e of [-1, 1]) { for (const h of [.35, .7, 1.05]) add(new THREE.BoxGeometry(P * 2, .05, .05), 0, top + h, e * (g.d / 2 - .25), rail); for (let i = -Math.floor(P); i <= P; i++) add(new THREE.BoxGeometry(.05, 1.05, .05), i, top + .52, e * (g.d / 2 - .25), rail); for (const q of [-1, 1]) for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(d.wall.pier + (i % 2 ? .1 : .3), sp / 7 - .05, .3), q * (W + d.wall.pier / 2), (i + .5) * sp / 7, e * g.d / 2); { const key = new THREE.BoxGeometry(.7, 1, .5); add(key, 0, g.h + .25, e * g.d / 2); } add(new THREE.BoxGeometry(P * 2 + .3, .3, .5), 0, top - .15, e * g.d / 2); }
   }
 }
+let coverPixels; const pixels = c => coverPixels ??= c.getContext('2d').getImageData(0, 0, c.width, c.height).data; // read once, shared by trees, kerbs and streets
 export function instances(scene, geo, mat, list, shadow = true) { // list of [x,y,z,rot,scale,colour?], split into tiles for culling
   const tiles = new Map(); for (const i of list) { const k = Math.floor(i[0] / CH) + ',' + Math.floor(i[2] / CH); (tiles.get(k) || tiles.set(k, []).get(k)).push(i); }
   const o = new THREE.Object3D(), out = []; for (const l of tiles.values()) { const m = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((i, k) => { o.position.set(i[0], i[1], i[2]); o.rotation.set(i[6] || 0, i[3], i[7] || 0); o.scale.setScalar(i[4]); o.updateMatrix(); m.setMatrixAt(k, o.matrix); if (i[5]) m.setColorAt(k, i[5]); }); m.castShadow = shadow; m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); out.push(m); } return out;
@@ -224,7 +226,7 @@ function trees(scene, w, d, cover) {
   for (const [x, z, wood] of d.trees) { if (w.building(x, z) || w.wallSolid(x, z)) continue; const y = w.terrain(x, z), k = wood ? 2 + (R() * 2 | 0) : R() < .7 ? R() * 2 | 0 : 2 + (R() * 2 | 0); list.push({ x, y, z, k, r: R() * 6.3, s: .78 + R() * .45, c: new THREE.Color().setHSL(.19 + R() * .08, .3 + R() * .2, .62 + R() * .16), rx: Math.atan2(w.terrain(x, z + 2) - w.terrain(x, z - 2), 4), rz: Math.atan2(w.terrain(x + 2, z) - w.terrain(x - 2, z), 4) }); }
   const FALL = ['#d9a441', '#cf8a35', '#b96a34', '#9c4e2c', '#bfa845', '#93994a', '#718448', '#dcb35a']; for (const t of list) t.c = new THREE.Color(R() < .72 ? pick(FALL) : '#66823a').multiplyScalar(.85 + R() * .3);
   // Every tree is where the map has one. Those standing in paving get an earth pit with an iron edge.
-  const cd = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data, pits = list.filter(t => { const k = w.px(t.x, t.z); return k >= 0 && cd[k + 1] > 110 && cd[k + 2] < 90; }).map(t => [t.x, t.y + .015, t.z, 0, 1]);
+  const cd = pixels(cover), pits = list.filter(t => { const k = w.px(t.x, t.z); return k >= 0 && cd[k + 1] > 110 && cd[k + 2] < 90; }).map(t => [t.x, t.y + .015, t.z, 0, 1]);
   nearInstances(scene, merged([[new THREE.BoxGeometry(1.25, .05, 1.25), '#3a2c20'], ...[-1, 1].flatMap(s => [[new THREE.BoxGeometry(.07, .12, 1.35).translate(s * .65, 0, 0), '#2a2c2d'], [new THREE.BoxGeometry(1.35, .12, .07).translate(0, 0, s * .65), '#2a2c2d']])]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), pits, 64, 80);
   const crown = m => { // cards sampled from the real leaves, so the far crown keeps the outline of the near one
     const p = m.leaf.attributes.position, n = p.count / 4, P = [], N = [], U = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3(), mid = m.h * .62; for (let i = 0; i < 64; i++) { const j = (i / 64 * n | 0) * 4; e.fromBufferAttribute(p, j); q.setFromEuler(new THREE.Euler(R() * 3, R() * 6, R() * 3)); const nn = e.clone().sub(new THREE.Vector3(0, mid * .7, 0)).normalize(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { v.set(a * .85, b * .85, 0).applyQuaternion(q).add(e); P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); U.push(a * .5 + .5, b * .5 + .5); } }
@@ -234,13 +236,13 @@ function trees(scene, w, d, cover) {
     return { nb: IM(m.branch, bark, 90, true), nl: IM(m.leaf, leaf, 90, true), fc: IM(crown(m), leaf, n, false), ft: IM(tr, bark, n, false) }; });
   { const P = [], U = [], N = []; for (let i = 0; i < 120; i++) { const a = R() * 6.3, q = .3 + Math.sqrt(R()) * 3, x = Math.cos(a) * q, z = Math.sin(a) * q, b = R() * 6.3, s = .035 + R() * .04, y = .015 + R() * .02; for (const [u, v] of [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { P.push(x + (Math.cos(b) * u - Math.sin(b) * v) * s, y + (u + v) * .008, z + (Math.sin(b) * u + Math.cos(b) * v) * s); U.push(u * .5 + .5, v * .5 + .5); N.push(0, 1, 0); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fl.push(IM(g, tintLeaf(new THREE.MeshStandardMaterial({ map: M[0].map, alphaTest: .35, side: THREE.DoubleSide, roughness: .9 })), 180, false)); }
   let lx = 1e9, lz = 0; lod.f.push(p => {
-    if (Math.hypot(p.x - lx, p.z - lz) < 4) return; lx = p.x; lz = p.z; const near = list.filter(t => Math.hypot(t.x - lx, t.z - lz) < 46).sort((a, b) => Math.hypot(a.x - lx, a.z - lz) - Math.hypot(b.x - lx, b.z - lz)).slice(0, quality.trees), set = new Set(near), put = (m, t) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count++, t); }; for (const s of S) for (const k in s) s[k].count = 0; fl[0].count = 0; const W = c.set('#fff');
-    for (const t of list) { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.setScalar(t.s); o.updateMatrix(); const s = S[t.k]; if (Math.hypot(t.x - lx, t.z - lz) > 650) continue; if (set.has(t)) { put(s.nb, W); put(s.nl, t.c); o.rotation.set(-t.rx, 0, t.rz); o.scale.setScalar(1); o.updateMatrix(); put(fl[0], t.c); } else { put(s.fc, t.c); put(s.ft, W); } }
+    if (Math.hypot(p.x - lx, p.z - lz) < 4) return; lx = p.x; lz = p.z; const near = list.filter(t => (t.q = (t.x - lx) ** 2 + (t.z - lz) ** 2) < 2116).sort((a, b) => a.q - b.q).slice(0, quality.trees), set = new Set(near), put = (m, t) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count++, t); }; for (const s of S) for (const k in s) s[k].count = 0; fl[0].count = 0; const W = c.set('#fff');
+    for (const t of list) { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.setScalar(t.s); o.updateMatrix(); const s = S[t.k]; if (t.q > 422500) continue; if (set.has(t)) { put(s.nb, W); put(s.nl, t.c); o.rotation.set(-t.rx, 0, t.rz); o.scale.setScalar(1); o.updateMatrix(); put(fl[0], t.c); } else { put(s.fc, t.c); put(s.ft, W); } }
     for (const m of [...S.flatMap(s => Object.values(s)), fl[0]]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } });
 }
 // Granite kerb stones along the edge of the asphalt, left out where another street joins, and manhole covers.
 function kerbs(scene, w, d, cover) {
-  const cd = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data, asphalt = (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k] > 110; }, L1 = [], L2 = [];
+  const cd = pixels(cover), asphalt = (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k] > 110; }, L1 = [], L2 = [];
   const drop = new Set();
   // Kerbs drop only at zebra crossings and where a pedestrian street comes in.
   const walk = new Set(); for (const [x, z] of d.crossings) { const r = 2; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) drop.add((Math.round(x) + a) * 8192 + Math.round(z) + b); } for (const r of d.roads) if (/pedestrian|living/.test(r.k)) { const q = Math.max(1, Math.round((r.w || 2) / 2)); for (let i = 2; i < r.p.length; i += 2) { const L = Math.hypot(r.p[i] - r.p[i - 2], r.p[i + 1] - r.p[i - 1]) || 1; for (let t = 0; t <= L; t++) { const x = Math.round(r.p[i - 2] + (r.p[i] - r.p[i - 2]) * t / L), z = Math.round(r.p[i - 1] + (r.p[i + 1] - r.p[i - 1]) * t / L); for (let a = -q; a <= q; a++) for (let b = -q; b <= q; b++) walk.add((x + a) * 8192 + z + b); } } }
@@ -250,7 +252,7 @@ function kerbs(scene, w, d, cover) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4b4a48'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2b2b2a'; x.lineWidth = 5; for (let i = -128; i < 256; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } x.beginPath(); x.arc(64, 64, 59, 0, 7); x.lineWidth = 9; x.strokeStyle = '#6a6864'; x.stroke(); const mt = new THREE.CanvasTexture(c); mt.colorSpace = THREE.SRGBColorSpace; const mg = new THREE.CircleGeometry(.33, 20); mg.rotateX(-Math.PI / 2); nearInstances(scene, mg, new THREE.MeshStandardMaterial({ map: mt, roughness: .5, metalness: .5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L2, 128, 60); return L1;
 }
 function street(scene, w, d, cover) {
-  const posts = [], ground = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data;
+  const posts = [], ground = pixels(cover);
   const std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .1 }), B = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); return g; }, Cy = (a, b, h, x, y, z) => { const g = new THREE.CylinderGeometry(a, b, h, 8); g.translate(x, y, z); return g; };
   const lamp = merged([[Cy(.05, .09, 4.4, 0, 2.2, 0), '#23282a'], [Cy(.16, .2, .5, 0, .25, 0), '#23282a'], [Cy(.03, .27, .2, 0, 4.95, 0), '#23282a']]);
   const bench = merged([[B(1.7, .06, .45, 0, .45, 0), '#7b5a3a'], [B(1.7, .4, .05, 0, .75, -.24), '#7b5a3a'], [B(.07, .45, .4, -.7, .22, 0), '#2a2d2e'], [B(.07, .45, .4, .7, .22, 0), '#2a2d2e']]);
@@ -287,7 +289,7 @@ function street(scene, w, d, cover) {
   const pg2 = new THREE.PlaneGeometry(15, 15); pg2.rotateX(-Math.PI / 2); const pool = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -30 });
   const pools = instances(scene, pg2, pool, lamps.map(l => [l[0], l[1] + .14, l[2], 0, 1, null, -Math.atan2(w.terrain(l[0], l[2] + 5) - w.terrain(l[0], l[2] - 5), 10), Math.atan2(w.terrain(l[0] + 5, l[2]) - w.terrain(l[0] - 5, l[2]), 10)]), false); for (const m of pools) { m.receiveShadow = false; m.visible = false; }
   nearInstances(scene, merged([[Cy(.055, .07, .72, 0, .36, 0), '#1f2325'], [Cy(.085, .095, .14, 0, .07, 0), '#1f2325'], [Cy(.075, .075, .05, 0, .7, 0), '#1f2325'], [new THREE.SphereGeometry(.085, 10, 8).translate(0, .81, 0), '#1f2325']]), std, posts, 64, 90, true); // iron bollards
-  instances(scene, bench, std, d.benches.filter(p => free(...p)).map(([x, z]) => [x, w.terrain(x, z), z, R() * 6, 1]));
+  instances(scene, bench, std, d.furniture.benches.filter(p => free(...p)).map(([x, z, a]) => [x, w.terrain(x, z), z, a, 1]));
   const car = carGeometry(); car.far = [carGeometry(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .15, side: THREE.DoubleSide }), true];
   { const cells = new Map(), o = new THREE.Object3D(), all = []; for (const c of cars) { const k = Math.floor(c[0] / 48) + ',' + Math.floor(c[2] / 48); (cells.get(k) || cells.set(k, []).get(k)).push(c); }
     for (const l of cells.values()) { const mk = ([g, m, tint]) => { const x = new THREE.InstancedMesh(g, m, l.length); l.forEach((c, i) => { o.position.set(c[0], c[1], c[2]); const s = Math.sin(c[3]), k = Math.cos(c[3]); o.rotation.set(-Math.atan2(w.terrain(c[0] + s, c[2] + k) - w.terrain(c[0] - s, c[2] - k), 2), c[3], 0, 'YXZ'); o.updateMatrix(); x.setMatrixAt(i, o.matrix); if (tint) x.setColorAt(i, c[5]); }); x.castShadow = x.receiveShadow = true; x.computeBoundingSphere(); scene.add(x); return x; }; all.push([car.parts.map(mk), mk(car.far)]); }
@@ -301,7 +303,7 @@ export async function buildCity(scene, w, d, step) {
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1; lod.f.push(p => fc.update(p));
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
-  await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
-  const cd = cover.getContext('2d').getImageData(0, 0, cover.width, cover.height).data;
+  await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
+  const cd = pixels(cover);
   return { cover, mats, stats, lod, fc, isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }

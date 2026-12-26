@@ -24,6 +24,7 @@ A browser ride through the old town of Lugo, Spain, with the full Roman wall and
 - `src/cart.js`: the hand truck (movement, model, person), the crates and the signs at each stop.
 - `data/facades.txt`: one line per building described from photographs, see below.
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
+- `src/furniture.js`: traffic lights, signs, bus stops, bins, cycle stands, hedges, walls and fences. Their map data is `data/raw/osm4.json`, fetched with the query in `data/street.overpassql`.
 - `src/names.js`: shop names and street name plates. `src/quality.js`: the graphics levels (`G` in the game, or `?q=fast`).
 - `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/shot.mjs`: screenshots.
 
