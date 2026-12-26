@@ -102,8 +102,8 @@ export function stylizeMaterial(m) {
   if (m.transparent && m.opacity < 0.5 && !m.alphaTest) return; // skip faint glass panes & overlays
   patched.add(m);
   const prev = m.onBeforeCompile;
-  const prevKey = m.customProgramCacheKey?.bind(m);
-  m.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|art1';
+  const baseKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+  m.customProgramCacheKey = () => baseKey + '|art1';
   m.onBeforeCompile = (s, r) => {
     prev?.call(m, s, r);
     Object.assign(s.uniforms, ART_U);
