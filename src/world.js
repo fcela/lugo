@@ -2,6 +2,7 @@
 export const HALF = 2; // mask pixels per metre
 export class World {
   constructor(d) {
+    this.decks = []; // raised floors: { x, z, r reach, c, s cosine and sine of the turn, y(u, v) height in the floor's own axes }
     const { terrain: T, ...rest } = d; Object.assign(this, rest); this.grid = T;
     this.hs = Float32Array.from(T.h, v => v / 100);
     this.rampSegs = d.ramps.map(r => {
@@ -9,6 +10,7 @@ export class World {
       const a = this.terrain(P[0][0], P[0][1]), b = this.wallTop(P.at(-1)[0], P.at(-1)[1]);
       return { ...r, len: L, pts: P.map(([x, z, l]) => [x, z, a + (b - a) * l / L]) };
     });
+    this.squares = [...d.areas, ...d.roads.filter(r => r.p.length > 6 && Math.hypot(r.p[0] - r.p.at(-2), r.p[1] - r.p.at(-1)) < 2)].filter(a => /^(Praza|Plaza|Parque|Campo)/.test(a.n || ''));
     this.streetGrid = new Map();
     for (const r of d.roads) if (r.n) for (let i = 0; i < r.p.length - 2; i += 2) {
       const s = { n: r.n, a: [r.p[i], r.p[i + 1]], b: [r.p[i + 2], r.p[i + 3]], r };
@@ -17,7 +19,8 @@ export class World {
     }
   }
   cell(x, z) { return ((x + 4000) / 40 | 0) * 1000 + ((z + 4000) / 40 | 0); }
-  terrain(x, z) { // matches the triangulation of the terrain mesh
+  terrain(x, z) { let y = this.ground(x, z); for (const k of this.decks) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > k.r * k.r) continue; const h = k.y(dx * k.c - dz * k.s, dx * k.s + dz * k.c); if (h > y) y = h; } return y; }
+  ground(x, z) { // matches the triangulation of the terrain mesh
     const T = this.grid, u = Math.max(0, Math.min(T.nx - 1.001, (x - T.x0) / T.step)), v = Math.max(0, Math.min(T.nz - 1.001, (z - T.z0) / T.step));
     const i = u | 0, j = v | 0, fx = u - i, fz = v - j, h = this.hs, k = j * T.nx + i, a = h[k], b = h[k + 1], c = h[k + T.nx], d = h[k + T.nx + 1];
     return fx + fz <= 1 ? a + fx * (b - a) + fz * (c - a) : d + (1 - fx) * (c - d) + (1 - fz) * (b - d);
@@ -28,9 +31,10 @@ export class World {
     return t > 1e-6 ? s / t : nh;
   }
   px(x, z) { const B = this.bounds, i = (x - B.x0) * HALF | 0, j = (z - B.z0) * HALF | 0, n = B.size * HALF; return i < 0 || j < 0 || i >= n || j >= n ? -1 : (j * n + i) * 4; }
-  building(x, z) { const p = this.px(x, z); return p < 0 || this.mask[p] > 127; }
-  wallSolid(x, z) { const p = this.px(x, z); return p >= 0 && this.mask[p + 1] > 127; }
-  onWallArea(x, z) { const p = this.px(x, z); return p >= 0 && this.mask[p + 2] > 127; }
+  block(p) { if (p >= 0) this.mask[p >> 2] |= 1; } // p comes from px()
+  building(x, z) { const p = this.px(x, z); return p < 0 || (this.mask[p >> 2] & 1) > 0; }
+  wallSolid(x, z) { const p = this.px(x, z); return p >= 0 && (this.mask[p >> 2] & 2) > 0; }
+  onWallArea(x, z) { const p = this.px(x, z); return p >= 0 && (this.mask[p >> 2] & 4) > 0; }
   // Height a bike at ground height y would have at (x,z), or null when the move is blocked.
   surface(x, z, y) {
     const B = this.bounds; if (x < B.x0 + 12 || z < B.z0 + 12 || x > B.x0 + B.size - 12 || z > 1050) return null;
@@ -44,9 +48,11 @@ export class World {
     if (best === null || best < y - 1) return null; // solid, or a drop behind a parapet
     return best;
   }
-  street(x, z) {
-    let best = null, bd = 26;
-    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.streetGrid.get(this.cell(x + i * 40, z + j * 40)) || []) { const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(s.a[0] + dx * t - x, s.a[1] + dz * t - z); if (d < bd) { bd = d; best = { name: s.n, x: s.a[0] + dx * t, z: s.a[1] + dz * t, dir: Math.atan2(dx, dz), d }; } }
+  square(x, z) { return this.squares.find(s => { const p = s.p; let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; })?.n; }
+  // Nearest named street within `reach` metres. `not`: a name to leave out.
+  street(x, z, reach = 26, not) {
+    let best = null, bd = reach;
+    for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const s of this.streetGrid.get(this.cell(x + i * 40, z + j * 40)) || []) { if (s.n === not) continue; const dx = s.b[0] - s.a[0], dz = s.b[1] - s.a[1], t = Math.max(0, Math.min(1, ((x - s.a[0]) * dx + (z - s.a[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(s.a[0] + dx * t - x, s.a[1] + dz * t - z); if (d < bd) { bd = d; best = { name: s.n, x: s.a[0] + dx * t, z: s.a[1] + dz * t, dir: Math.atan2(dx, dz), d }; } }
     return best;
   }
 }
@@ -61,8 +67,11 @@ export function collisionMask(d) {
   for (const b of d.buildings) if (b.k !== 'r') fill(b.r, '#f00');
   for (const p of d.wall.polys) fill(p, '#00ff00');
   for (const g of d.gates) for (const s of [-1, 1]) { const o = (g.w + d.wall.pier) / 2 * s; fill([gateRect({ ...g, x: g.x - g.vz * o, z: g.z + g.vx * o }, d.wall.pier, g.d)], '#0f0'); }
+  // the mapped buildings narrow this street to nothing at one point
+  c.globalCompositeOperation = 'source-over'; c.lineWidth = 3.2 * HALF; c.strokeStyle = '#000'; for (const r of d.roads) if (r.n === 'Rúa Vía Romana') { c.beginPath(); path(c, B, r.p); c.stroke(); } c.globalCompositeOperation = 'lighter';
   fill([d.wall.outer, d.wall.inner], '#00f');
-  return c.getImageData(0, 0, n, n).data;
+  // one byte per pixel: 1 building, 2 wall at street level, 4 wall walk
+  const m = new Uint8Array(n * n); for (let y = 0; y < n; y += 256) { const h = Math.min(256, n - y), a = c.getImageData(0, y, n, h).data; for (let i = 0, k = y * n; i < a.length; i += 4, k++) m[k] = (a[i] > 127) | (a[i + 1] > 127) << 1 | (a[i + 2] > 127) << 2; } return m;
 }
 // Distance from a street's centreline to its kerb on the left (s = -1) or right (s = 1).
 export const kerb = (r, s) => r.h ? r.h[s < 0 ? 0 : 1] : r.w / 2;

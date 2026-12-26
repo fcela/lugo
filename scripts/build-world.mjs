@@ -110,6 +110,7 @@ for (const e of osm) {
     const sacred = /church|cathedral|chapel/.test(t.building || '') || t.amenity === 'place_of_worship';
     if (sacred) h = Math.max(h, Math.abs(area(o)) > 150 ? HGT.church : 5);
     if (e.id === 8010910) h = 12; if (e.id === 18129612) h = 9.6; if (e.id === 84660936) h = 8;
+    if (t.name === 'Pazo Episcopal de Lugo') h = 8.6;
     if (!h) h = HGT[t.building] || (Math.abs(area(o)) < 25 ? 3 : 7);
     const k = sacred ? 'c' : e.id === 18129612 ? 't' : /warehouse|industrial|garage|shed|supermarket/.test(t.building || '') ? 'w' : t.building === 'roof' ? 'r' : 'h';
     const b = { h: k === 'w' || h < 4 ? Math.max(h, 3) : h + .8, k, o, ins: ins.filter(i => inside(i[0], o)), id: e.id, mat: t['building:material'] };
@@ -165,13 +166,13 @@ for (const e of osm) {
     roads.push({ ...(CAR.test(t.highway) ? { pk: ['left', 'right'].map(s => PARK[side('parking', s)] || 0), f: ['left', 'right'].map(foot) } : {}), k: t.highway, ...(CAR.test(t.highway) && parseFloat(t.width) > 1.5 ? { full: Math.min(24, parseFloat(t.width)) } : {}), ...(turn(t) ? { t: turn(t) } : {}), ...(+t['lanes:forward'] && +t['lanes:backward'] ? { lb: +t['lanes:backward'] } : {}), ...(['left', 'right'].some(s => side('parking', s) === 'no_parking') && ['left', 'right'].some(s => PARK[side('parking', s)]) ? { no: side('parking', 'left') === 'no_parking' ? 0 : 1 } : {}), w: known && lanes ? (lanes > 1 ? lanes * 3.3 : 3.6) : Math.max(WID[t.highway] || 3, lanes * 3.1), n: t.name || '', s: t.surface || '', o: t.oneway === 'yes' ? 1 : 0, l: lanes, p: flat(g) });
   } else if (closed) {
     const k = t.highway ? 'pave' : t.natural === 'water' || t.amenity === 'fountain' ? 'water' : /wood|scrub/.test(t.natural) || t.landuse === 'forest' ? 'wood' : /grass|meadow|orchard|farmland|greenfield/.test(t.landuse) || /park|garden|dog_park/.test(t.leisure) ? 'grass' : t.leisure === 'pitch' || t.leisure === 'playground' ? 'pitch' : null;
-    if (k && !t.building) areas.push({ k, p: flat(open(g)) });
+    if (k && !t.building) areas.push({ k, p: flat(open(g)), ...(t.name ? { n: t.name } : {}) });
   }
 }
 // A park whose lawns are mapped one by one is compacted earth between them.
 { const mid = p => { let x = 0, z = 0; for (let i = 0; i < p.length; i += 2) { x += p[i]; z += p[i + 1]; } return [x * 2 / p.length, z * 2 / p.length]; }, within = (p, [x, z]) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
   const grass = areas.filter(a => a.k === 'grass'); let n = 0; for (const a of grass) if (grass.filter(b => b !== a && within(a.p, mid(b.p))).length >= 3) { a.k = 'earth'; n++; } console.log('parks with separate lawns', n); }
-for (const e of osm2) if (e.type === 'way' && (e.tags.place === 'square' || e.tags.amenity === 'parking') && !e.tags.building && !/underground|multi/.test(e.tags.parking || '')) areas.push({ k: e.tags.place ? 'pave' : 'park', p: flat(open(line(e.geometry))) });
+for (const e of osm2) if (e.type === 'way' && (e.tags.place === 'square' || e.tags.amenity === 'parking') && !e.tags.building && !/underground|multi/.test(e.tags.parking || '')) areas.push({ k: e.tags.place ? 'pave' : 'park', ...(e.tags.name ? { n: e.tags.name } : {}), p: flat(open(line(e.geometry))) });
 const trees = osm.filter(e => e.type === 'node' && e.tags?.natural === 'tree').map(e => [...pt(e), 0]);
 const footprints = new Map(); buildings.forEach(b => { const o = []; for (let i = 0; i < b.r[0].length; i += 2) o.push([b.r[0][i], b.r[0][i + 1]]); const k = key(...centroid(o)); footprints.has(k) ? footprints.get(k).push(o) : footprints.set(k, [o]); });
 const built = p => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of footprints.get(((p[0] >> 5) + i) + ',' + ((p[1] >> 5) + j)) || []) if (inside(p, o)) return true; return false; };
