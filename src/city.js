@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeMaterials } from './textures.js';
 import { tex, gain, size, mean, surface, models } from './assets.js';
-import { art } from './style.js';
+import { art, style } from './style.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
 import { lod, nearInstances } from './pool.js';
@@ -248,21 +248,43 @@ export const merged = parts => { const g = new THREE.BufferGeometry(), P = [], N
 function trees(scene, w, d, cover) {
   const M = models.trees, bark = surface('bark', { vertexColors: false, unit: 2 }), list = [], o = new THREE.Object3D(), c = new THREE.Color();
   for (const [x, z, wood] of d.trees) { if (w.building(x, z) || w.wallSolid(x, z)) continue; const y = w.terrain(x, z), k = wood ? 2 + (R() * 2 | 0) : R() < .7 ? R() * 2 | 0 : 2 + (R() * 2 | 0); list.push({ x, y, z, k, r: R() * 6.3, s: .78 + R() * .45, c: new THREE.Color().setHSL(.19 + R() * .08, .3 + R() * .2, .62 + R() * .16), rx: Math.atan2(w.terrain(x, z + 2) - w.terrain(x, z - 2), 4), rz: Math.atan2(w.terrain(x + 2, z) - w.terrain(x - 2, z), 4) }); }
-  const FALL = ['#d9a441', '#cf8a35', '#b96a34', '#9c4e2c', '#bfa845', '#93994a', '#718448', '#dcb35a']; for (const t of list) t.c = new THREE.Color(R() < .72 ? pick(FALL) : '#66823a').multiplyScalar(.85 + R() * .3);
+  const FALL = ['#d9a441', '#cf8a35', '#b96a34', '#9c4e2c', '#bfa845', '#93994a', '#718448', '#dcb35a'], PUFF = ['#f2be62', '#f09a72', '#e68378', '#f5d87e', '#9bbd74', '#84b080', '#ecadb4', '#f4cc8e'];
+  for (const t of list) { t.c = new THREE.Color(R() < .72 ? pick(FALL) : '#66823a').multiplyScalar(.85 + R() * .3); t.pc = new THREE.Color(pick(PUFF)).multiplyScalar(.92 + R() * .16); }
   // Every tree is where the map has one. Those standing in paving get an iron grate in a granite frame, level with the paving.
   const cd = pixels(cover), pits = list.filter(t => { const k = w.px(t.x, t.z); return k >= 0 && cd[k + 1] > 110 && cd[k + 2] < 90; }).map(t => [t.x, t.y + .015, t.z, 0, 1]);
   nearInstances(scene, merged([[new THREE.BoxGeometry(1.3, .03, 1.3).translate(0, -.01, 0), '#33281f'], ...[-1, 1].flatMap(s => [[new THREE.BoxGeometry(.12, .04, 1.5).translate(s * .69, 0, 0), '#8f8c85'], [new THREE.BoxGeometry(1.26, .04, .12).translate(0, 0, s * .69), '#8f8c85'], ...[.32, .43, .54].flatMap(e => [[new THREE.BoxGeometry(.05, .03, e * 2 + .05).translate(s * e, 0, 0), '#2d2f31'], [new THREE.BoxGeometry(e * 2 + .05, .03, .05).translate(0, 0, s * e), '#2d2f31']])])]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 }), pits, 64, 80);
   const crown = m => { // cards sampled from the real leaves, so the far crown keeps the outline of the near one
     const p = m.leaf.attributes.position, n = p.count / 4, P = [], N = [], U = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Vector3(), mid = m.h * .62; for (let i = 0; i < 64; i++) { const j = (i / 64 * n | 0) * 4; e.fromBufferAttribute(p, j); q.setFromEuler(new THREE.Euler(R() * 3, R() * 6, R() * 3)); const nn = e.clone().sub(new THREE.Vector3(0, mid * .7, 0)).normalize(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { v.set(a * .85, b * .85, 0).applyQuaternion(q).add(e); P.push(v.x, v.y, v.z); N.push(nn.x, nn.y, nn.z); U.push(a * .5 + .5, b * .5 + .5); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g; };
-  const IM = (g, m, n, sh) => { const x = new THREE.InstancedMesh(g, m, n); x.castShadow = sh; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; scene.add(x); return x; };
-  const fl = [], S = M.map((m, k) => { const n = list.filter(t => t.k === k).length || 1, leaf = tintLeaf(new THREE.MeshStandardMaterial({ map: m.map, alphaTest: .4, side: THREE.DoubleSide, roughness: .7, envMapIntensity: .8 })), tr = new THREE.CylinderGeometry(.08, .2, m.h * .6, 6); tr.translate(0, m.h * .3, 0);
-    return { nb: IM(m.branch, bark, 90, true), nl: IM(m.leaf, leaf, 90, true), fc: IM(crown(m), leaf, n, false), ft: IM(tr, bark, n, false) }; });
+  // Plump storybook cloud-puff crowns for Artistic mode, with normals blended outward from the crown center so each tree shades as one fluffy mass.
+  const puffGeo = (m, k) => {
+    const h = m.h, s = h / 9.5, shapes = [
+      [[0, .64, 0, 2.25], [1.6, .56, .7, 1.65], [-1.5, .58, .9, 1.6], [.5, .55, -1.55, 1.62], [-1.05, .60, -1.2, 1.52], [0, .82, .15, 1.5]],
+      [[0, .60, 0, 2.45], [1.9, .54, .35, 1.62], [-1.8, .55, .6, 1.6], [.9, .53, -1.65, 1.55], [-1.1, .56, -1.45, 1.5], [0, .76, -.1, 1.58]],
+      [[0, .62, 0, 2.15], [1.45, .55, 1.05, 1.56], [-1.4, .57, -.82, 1.6], [1.1, .59, -1.1, 1.48], [-1.0, .54, 1.18, 1.44], [0, .81, .1, 1.48]],
+      [[0, .58, 0, 1.98], [0, .77, .12, 1.65], [1.15, .54, .48, 1.42], [-1.1, .55, -.45, 1.4], [.22, .66, -1.15, 1.38]],
+    ];
+    const parts = shapes[k % shapes.length].map(([x, yh, z, rad]) => {
+      const g = new THREE.SphereGeometry(rad * s, 10, 8); g.deleteAttribute('uv'); g.translate(x * s, h * yh, z * s); return g;
+    });
+    const g = mergeGeometries(parts), P = g.attributes.position, N = g.attributes.normal, c0 = new THREE.Vector3(0, h * .52, 0), v = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = 0; i < P.count; i++) {
+      v.fromBufferAttribute(P, i).sub(c0).normalize(); n.fromBufferAttribute(N, i).lerp(v, .62); n.y += .22; n.normalize(); N.setXYZ(i, n.x, n.y, n.z);
+    }
+    return g;
+  };
+  const puffMat = new THREE.MeshStandardMaterial({ roughness: .92, metalness: 0 }), IM = (g, m, n, sh) => { const x = new THREE.InstancedMesh(g, m, n); x.castShadow = sh; x.receiveShadow = true; x.frustumCulled = false; x.count = 0; scene.add(x); return x; };
+  const fl = [], S = M.map((m, k) => { const n = list.filter(t => t.k === k).length || 1, leaf = tintLeaf(new THREE.MeshStandardMaterial({ map: m.map, alphaTest: .4, side: THREE.DoubleSide, roughness: .7, envMapIntensity: .8 })), tr = new THREE.CylinderGeometry(.09, .22, m.h * .58, 7), pg = puffGeo(m, k); tr.translate(0, m.h * .29, 0);
+    return { nb: IM(m.branch, bark, 90, true), nl: IM(m.leaf, leaf, 90, true), fc: IM(crown(m), leaf, n, false), ft: IM(tr, bark, n, false), nt: IM(tr, bark, 90, true), np: IM(pg, puffMat, 90, true), fp: IM(pg, puffMat, n, false) }; });
+  const setArt = on => { for (const s of S) { s.nb.visible = s.nl.visible = s.fc.visible = !on; s.nt.visible = s.np.visible = s.fp.visible = on; } };
+  setArt(style.id === 'art');
   { const P = [], U = [], N = []; for (let i = 0; i < 120; i++) { const a = R() * 6.3, q = .3 + Math.sqrt(R()) * 3, x = Math.cos(a) * q, z = Math.sin(a) * q, b = R() * 6.3, s = .035 + R() * .04, y = .015 + R() * .02; for (const [u, v] of [[-1, -1], [1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]]) { P.push(x + (Math.cos(b) * u - Math.sin(b) * v) * s, y + (u + v) * .008, z + (Math.sin(b) * u + Math.cos(b) * v) * s); U.push(u * .5 + .5, v * .5 + .5); N.push(0, 1, 0); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); fl.push(IM(g, tintLeaf(new THREE.MeshStandardMaterial({ map: M[0].map, alphaTest: .35, side: THREE.DoubleSide, roughness: .9 })), 180, false)); }
   let lx = 1e9, lz = 0; lod.f.push(p => {
     if (Math.hypot(p.x - lx, p.z - lz) < 4) return; lx = p.x; lz = p.z; const near = list.filter(t => (t.q = (t.x - lx) ** 2 + (t.z - lz) ** 2) < 2116).sort((a, b) => a.q - b.q).slice(0, quality.trees), set = new Set(near), put = (m, t) => { if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, o.matrix); m.setColorAt(m.count++, t); }; for (const s of S) for (const k in s) s[k].count = 0; fl[0].count = 0; const W = c.set('#fff');
-    for (const t of list) { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.setScalar(t.s); o.updateMatrix(); const s = S[t.k]; if (t.q > 422500) continue; if (set.has(t)) { put(s.nb, W); put(s.nl, t.c); o.rotation.set(-t.rx, 0, t.rz); o.scale.setScalar(1); o.updateMatrix(); put(fl[0], t.c); } else { put(s.fc, t.c); put(s.ft, W); } }
+    for (const t of list) { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.r, 0); o.scale.setScalar(t.s); o.updateMatrix(); const s = S[t.k]; if (t.q > 422500) continue; if (set.has(t)) { put(s.nb, W); put(s.nt, W); put(s.nl, t.c); put(s.np, t.pc); o.rotation.set(-t.rx, 0, t.rz); o.scale.setScalar(1); o.updateMatrix(); put(fl[0], t.c); } else { put(s.fc, t.c); put(s.ft, W); put(s.fp, t.pc); } }
+    setArt(style.id === 'art');
     for (const m of [...S.flatMap(s => Object.values(s)), fl[0]]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } });
+  return setArt;
 }
 // Granite kerb stones along the edge of the asphalt, left out where another street joins, and manhole covers.
 function kerbs(scene, w, d, cover) {
@@ -324,7 +346,7 @@ export async function buildCity(scene, w, d, step) {
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
-  await step('Trees'); trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
+  await step('Trees'); const setArt = trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
   const cd = pixels(cover);
-  return { cover, mats, stats, lod, fc, isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
+  return { cover, mats, stats, lod, fc, setArt, isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }

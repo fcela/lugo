@@ -17,6 +17,7 @@ const STYLE = {
 export const KINDS = [...Object.keys(STYLE), 'bus'];
 export const LENGTH = { hatch: 4.1, suv: 4.5, saloon: 4.65, taxi: 4.65, van: 5, bus: 11.9 };
 const paintM = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .38, metalness: .15, clearcoat: 1, clearcoatRoughness: .06, side: THREE.DoubleSide }), glassM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .05, metalness: .1, envMapIntensity: 1.6, side: THREE.DoubleSide }), trimM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), lowM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .15, side: THREE.DoubleSide });
+paintM.userData.pastelCar = 1; lowM.userData.pastelCar = 2;
 const wheel = (T, x, z, r, s, low) => { const C = (r, w, c, dx = 0, n = 28) => { const g = new THREE.CylinderGeometry(r, r, w, n); g.rotateZ(Math.PI / 2); g.translate(x + s * dx, C.y, z); return col(g, c); }; C.y = r; const k = r / .31; if (low) { T.push(C(r, .22, '#141414', 0, 9)); return; } T.push(C(r, .2, '#141414'), C(.2 * k, .012, '#25272a', .1)); for (let i = 0; i < 5; i++) { const g = new THREE.BoxGeometry(.02, .17 * k, .055); g.translate(0, .1 * k, 0); g.rotateX(i * 1.2566); g.translate(x + s * .108, r, z); T.push(col(g, '#b9bcbf')); } const t = new THREE.TorusGeometry(.198 * k, .014, 6, 28); t.rotateY(Math.PI / 2); t.translate(x + s * .102, r, z); T.push(col(t, '#b9bcbf'), C(.04, .03, '#a4a7aa', .1, 12)); };
 // A twelve-metre city bus: white over a green skirt, three doors on the right.
 function bus(low) {

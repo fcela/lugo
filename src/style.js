@@ -2,23 +2,24 @@
 import * as THREE from 'three';
 
 export const art = { value: 0 };
+export const artTime = { value: 0 };
 export const style = { id: 'photo' };
 export const ART_U = {
   uArt: art,
   uSunI: { value: 5.2 },
-  uArtShadow: { value: new THREE.Color('#6f79a3') },
-  uArtMid: { value: new THREE.Color('#d9d1c7') },
-  uArtLit: { value: new THREE.Color('#fff0d6') },
-  uArtRim: { value: new THREE.Color('#ffe8be') },
+  uArtShadow: { value: new THREE.Color('#a89fc4') },
+  uArtMid: { value: new THREE.Color('#efe0cd') },
+  uArtLit: { value: new THREE.Color('#fff6e1') },
+  uArtRim: { value: new THREE.Color('#ffe7be') },
 };
 
-// Per-time-of-day art-directed palettes matching TIMES indices in main.js: Afternoon, Midday, Morning, Dusk, Rain.
+// Per-time-of-day pastel storybook palettes matching TIMES indices in main.js: Afternoon, Midday, Morning, Dusk, Rain.
 export const ART_MOODS = [
-  { sky: ['#2e78c7', '#6cb0e8', '#cde4f5', '#fae5c6'], cloud: ['#fffaf0', '#d7d1e6'], sun: [0.68, 0.34, '#fff2c2', 0.14], fog: '#e3edf2', near: 70, far: 860, sunI: 5.2, shadow: '#8c99cc', mid: '#e6d9c8', lit: '#fff5dd', rim: '#ffe4b0', ink: '#2c2338', sat: 1.2, warm: 0.35, ex: 0.94, hemi: 1.0 },
-  { sky: ['#2b7fd1', '#65b1ec', '#c3e4f9', '#f2f7f4'], cloud: ['#ffffff', '#d0ddf0'], sun: [0.5, 0.25, '#fff9de', 0.12], fog: '#e0eef5', near: 80, far: 960, sunI: 4.4, shadow: '#859cc9', mid: '#dfe3df', lit: '#fffbee', rim: '#ecf6ff', ink: '#262b40', sat: 1.15, warm: 0.05, ex: 0.9, hemi: 1.08 },
-  { sky: ['#5184be', '#9ebad6', '#f0cec4', '#fce3c5'], cloud: ['#fff5e8', '#dbbcc8'], sun: [0.24, 0.4, '#ffe3ab', 0.16], fog: '#f3ddd4', near: 65, far: 820, sunI: 4.2, shadow: '#9689b8', mid: '#e8d2c4', lit: '#ffe9c2', rim: '#ffd5ad', ink: '#33253b', sat: 1.2, warm: 0.45, ex: 0.94, hemi: 1.0 },
-  { sky: ['#2d285c', '#634884', '#d4717a', '#f7b272'], cloud: ['#ffd2a6', '#6c528a'], sun: [0.79, 0.49, '#ffd391', 0.18], fog: '#a37796', near: 52, far: 700, sunI: 1.3, shadow: '#625991', mid: '#a87d96', lit: '#ffc991', rim: '#ffa478', ink: '#1d152b', sat: 1.24, warm: 0.22, ex: 1.18, hemi: 0.65 },
-  { sky: ['#4b6578', '#738fa1', '#a3bac4', '#c2ced0'], cloud: ['#e2eaec', '#788d9e'], sun: null, fog: '#b2c2c9', near: 32, far: 520, sunI: 0.55, shadow: '#6f859c', mid: '#a8b9c4', lit: '#e0eaee', rim: '#cbe4ed', ink: '#222d3a', sat: 1.0, warm: 0, ex: 0.98, hemi: 0.9 },
+  { sky: ['#2e78c8', '#5fa4e2', '#a8d3f3', '#f5e8d2'], cloud: ['#fffdf8', '#c3c8e2'], sun: [0.68, 0.34, '#fff4cf', 0.14], fog: '#efeae2', near: 72, far: 880, sunI: 5.2, shadow: '#a89fc4', mid: '#efe0cd', lit: '#fff6e1', rim: '#ffe7be', ink: '#4d3239', sat: 1.18, warm: 0.42, ex: 0.96, hemi: 1.05 },
+  { sky: ['#2c79c8', '#5ca6e6', '#a4d4f4', '#f2f2e8'], cloud: ['#ffffff', '#bacae6'], sun: [0.5, 0.25, '#fff9e2', 0.12], fog: '#eaf1f3', near: 80, far: 960, sunI: 4.4, shadow: '#9eb0d4', mid: '#ebeae3', lit: '#fffdf2', rim: '#f4f8ff', ink: '#453542', sat: 1.14, warm: 0.12, ex: 0.92, hemi: 1.1 },
+  { sky: ['#4f7fbd', '#8db0d9', '#ebc8c2', '#fae4cb'], cloud: ['#fff7ee', '#d4b2c4'], sun: [0.24, 0.4, '#ffe8b8', 0.16], fog: '#f5e1d6', near: 68, far: 840, sunI: 4.2, shadow: '#b09ec4', mid: '#f2dacd', lit: '#fff0cf', rim: '#ffdcba', ink: '#553542', sat: 1.18, warm: 0.5, ex: 0.96, hemi: 1.02 },
+  { sky: ['#493e7a', '#8c659d', '#e49295', '#fbd09c'], cloud: ['#ffdfb8', '#9872a3'], sun: [0.79, 0.49, '#ffdaa0', 0.19], fog: '#be91a6', near: 55, far: 720, sunI: 1.3, shadow: '#7c6da3', mid: '#c496a6', lit: '#ffd4a3', rim: '#ffb892', ink: '#36223d', sat: 1.22, warm: 0.3, ex: 1.2, hemi: 0.72 },
+  { sky: ['#6e889b', '#93aebf', '#bfd0d7', '#d8e0de'], cloud: ['#edf2f2', '#9db0bd'], sun: null, fog: '#cad5d8', near: 36, far: 540, sunI: 0.55, shadow: '#8ea1b5', mid: '#c2cfd6', lit: '#ecf2f4', rim: '#d9ecf2', ink: '#3c3e4c', sat: 1.02, warm: 0.08, ex: 1.0, hemi: 0.95 },
 ];
 
 export const applyArtMood = (i, post) => {
@@ -33,7 +34,7 @@ export const applyArtMood = (i, post) => {
   return m;
 };
 
-// Lightweight procedural painterly equirectangular skies with flat-bottomed clouds, cached per mood index.
+// Fluffy storybook equirectangular skies with soft multi-puff Ghibli-style clouds, cached per mood index.
 const skyCache = new Map();
 export function artSky(i) {
   const idx = i % ART_MOODS.length;
@@ -45,48 +46,68 @@ export function artSky(i) {
 
   if (m.sun) {
     const [sx, sy, col, r] = m.sun, x = sx * 1024, y = sy * 512, R = r * 512;
-    const h = c.createRadialGradient(x, y, R * 0.25, x, y, R * 2.2);
-    h.addColorStop(0, col); h.addColorStop(0.32, col + '88'); h.addColorStop(1, col + '00');
-    c.fillStyle = h; c.fillRect(x - R * 2.5, y - R * 2.5, R * 5, R * 5);
-    c.fillStyle = '#fffdf4'; c.beginPath(); c.arc(x, y, R * 0.28, 0, Math.PI * 2); c.fill();
+    const h = c.createRadialGradient(x, y, R * 0.2, x, y, R * 2.5);
+    h.addColorStop(0, col); h.addColorStop(0.32, col + '90'); h.addColorStop(0.68, col + '28'); h.addColorStop(1, col + '00');
+    c.fillStyle = h; c.fillRect(x - R * 2.8, y - R * 2.8, R * 5.6, R * 5.6);
+    c.fillStyle = '#fffef6'; c.beginPath(); c.arc(x, y, R * 0.27, 0, Math.PI * 2); c.fill();
   }
 
   let s = 37 + idx * 91;
   const rnd = () => (s = (s * 48271) % 2147483647) / 2147483647;
-  // Soft layered storybook cloud banks wrapping seamlessly horizontally across the equirect seam.
+  // Pillowy Ghibli-style puff lobe: solid fluffy core with a soft feathered edge (no harsh rectangular clips, no foggy wash).
+  const lobe = (x, y, rx, ry, col, a0, soft = 0.62) => {
+    c.save();
+    c.translate(x, y);
+    c.scale(1, ry / rx);
+    const rg = c.createRadialGradient(0, -rx * 0.10, rx * soft * 0.5, 0, 0, rx);
+    const h = Math.round(a0 * 255).toString(16).padStart(2, '0');
+    const h2 = Math.round(a0 * 0.88 * 255).toString(16).padStart(2, '0');
+    rg.addColorStop(0, col + h); rg.addColorStop(soft, col + h2); rg.addColorStop(1, col + '00');
+    c.fillStyle = rg;
+    c.beginPath(); c.arc(0, 0, rx, 0, Math.PI * 2); c.fill();
+    c.restore();
+  };
+  // Wispy high cirrus streaks for airy sky depth.
+  for (let k = 0; k < (idx === 4 ? 10 : 7); k++) {
+    const cx = rnd() * 1024, cy = 108 + rnd() * 68, rw = 65 + rnd() * 70, rh = 7 + rnd() * 6;
+    for (const ox of [-1024, 0, 1024]) lobe(cx + ox, cy, rw, rh, m.cloud[0], idx === 4 ? 0.34 : 0.28, 0.35);
+  }
+  // Billowing multi-puff clouds with softly shaded pastel undersides and creamy sunlit crests.
   const puff = (cx, cy, w, h) => {
+    const n = 5 + (rnd() * 3 | 0);
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+      const t = k / (n - 1), arch = Math.sin(t * Math.PI);
+      pts.push({
+        dx: (t - 0.5) * w * 1.45 + (rnd() - 0.5) * 12,
+        dy: -arch * h * 0.45 + (rnd() - 0.5) * h * 0.12,
+        rx: h * (0.68 + arch * 0.65 + rnd() * 0.18),
+        ry: h * (0.56 + arch * 0.52 + rnd() * 0.16),
+      });
+    }
     for (const ox of [-1024, 0, 1024]) {
       const X = cx + ox;
-      if (X < -w * 2 || X > 1024 + w * 2) continue;
-      c.save();
-      c.beginPath();
-      c.rect(X - w * 1.4, cy - h * 2.4, w * 2.8, h * 2.4);
-      c.clip();
-      const n = 4 + (rnd() * 3 | 0);
-      c.fillStyle = m.cloud[1];
-      for (let k = 0; k < n; k++) {
-        const px = X - w * 0.65 + (k / (n - 1)) * w * 1.3 + (rnd() - 0.5) * 18;
-        const pr = h * (0.55 + Math.sin(k / (n - 1) * Math.PI) * 0.65 + rnd() * 0.22);
-        c.beginPath(); c.arc(px, cy, pr, 0, Math.PI * 2); c.fill();
+      if (X < -w * 2.2 || X > 1024 + w * 2.2) continue;
+      // Soft pillowy lavender/periwinkle underside.
+      for (const p of pts) lobe(X + p.dx, cy + p.dy + h * 0.20, p.rx * 1.05, p.ry * 0.80, m.cloud[1], idx === 4 ? 0.65 : 0.84, 0.60);
+      // Warm cream sunlit top puffs.
+      for (const p of pts) lobe(X + p.dx, cy + p.dy - h * 0.06, p.rx * 0.96, p.ry * 0.90, m.cloud[0], idx === 4 ? 0.82 : 0.98, 0.68);
+      // Tiny rim-highlight crown puffs.
+      for (let k = 1; k < n - 1; k++) {
+        const p = pts[k];
+        lobe(X + p.dx, cy + p.dy - h * 0.22, p.rx * 0.62, p.ry * 0.54, '#fffef9', idx === 4 ? 0.34 : 0.72, 0.55);
       }
-      c.fillStyle = m.cloud[0];
-      for (let k = 0; k < n; k++) {
-        const px = X - w * 0.62 + (k / (n - 1)) * w * 1.24 + (rnd() - 0.5) * 16;
-        const pr = h * (0.48 + Math.sin(k / (n - 1) * Math.PI) * 0.6 + rnd() * 0.2);
-        c.beginPath(); c.arc(px, cy - h * 0.14, pr * 0.92, 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
     }
   };
-  for (let k = 0; k < (idx === 4 ? 16 : 11); k++) {
-    const cy = 175 + rnd() * 68;
-    const sc = idx === 4 ? 1.4 : 0.75 + rnd() * 0.85;
-    puff(rnd() * 1024, cy, 58 * sc, 24 * sc);
+  for (let k = 0; k < (idx === 4 ? 14 : 11); k++) {
+    const cy = 152 + rnd() * 68;
+    const sc = idx === 4 ? 1.25 : 0.62 + rnd() * 0.62;
+    puff(rnd() * 1024, cy, 56 * sc, 25 * sc);
   }
   // Soft horizon mist band matching fog
-  const mg = c.createLinearGradient(0, 225, 0, 290);
+  const mg = c.createLinearGradient(0, 224, 0, 294);
   mg.addColorStop(0, m.fog + '00'); mg.addColorStop(0.65, m.fog + 'aa'); mg.addColorStop(1, m.fog);
-  c.fillStyle = mg; c.fillRect(0, 225, 1024, 290);
+  c.fillStyle = mg; c.fillRect(0, 224, 1024, 294);
 
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -101,19 +122,63 @@ export function stylizeMaterial(m) {
   if (!m || patched.has(m) || !(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial)) return;
   if (m.transparent && m.opacity < 0.5 && !m.alphaTest) return; // skip faint glass panes & overlays
   patched.add(m);
+  const pc = m.userData.pastelCar | 0;
   const prev = m.onBeforeCompile;
   // Read before the hook is replaced: by default the key is the text of onBeforeCompile, and every wrapper below has the same text.
-  const key = m.customProgramCacheKey();
-  m.customProgramCacheKey = () => key + '|art1';
+  const baseKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+  m.customProgramCacheKey = () => `${baseKey}|art2|pc${pc}`;
   m.onBeforeCompile = (s, r) => {
     prev?.call(m, s, r);
     Object.assign(s.uniforms, ART_U);
+    if (pc > 0) {
+      if (!s.vertexShader.includes('varying vec3 vCarInst;')) {
+        s.vertexShader = 'varying vec3 vCarInst; varying vec3 vCarVtx;\n' + s.vertexShader;
+      }
+      s.vertexShader = s.vertexShader.replace(
+        '#include <color_vertex>',
+        `#ifdef USE_INSTANCING_COLOR
+          vCarInst = instanceColor;
+        #else
+          vCarInst = vec3(1.0);
+        #endif
+        #ifdef USE_COLOR
+          vCarVtx = color.rgb;
+        #else
+          vCarVtx = vec3(1.0);
+        #endif
+        #include <color_vertex>`
+      );
+      if (!s.fragmentShader.includes('varying vec3 vCarInst;')) {
+        s.fragmentShader = 'varying vec3 vCarInst; varying vec3 vCarVtx;\n' + s.fragmentShader;
+      }
+    }
     if (!s.fragmentShader.includes('uniform float uArt;')) {
       s.fragmentShader = 'uniform float uArt;\n' + s.fragmentShader;
     }
     if (!s.fragmentShader.includes('uniform float uSunI;')) {
       s.fragmentShader = 'uniform float uSunI; uniform vec3 uArtShadow, uArtMid, uArtLit, uArtRim;\n' + s.fragmentShader;
     }
+    const pastelSnippet = pc > 0 ? `
+          float pcL = dot(vCarInst, vec3(0.2126, 0.7152, 0.0722));
+          float pcMax = max(vCarInst.r, max(vCarInst.g, vCarInst.b));
+          float pcMin = min(vCarInst.r, min(vCarInst.g, vCarInst.b));
+          vec3 pcCol = vec3(0.97, 0.93, 0.86);
+          if (pcMax - pcMin > 0.04) {
+            if (vCarInst.r > vCarInst.g * 2.2) pcCol = vec3(0.92, 0.56, 0.52);
+            else if (vCarInst.b > vCarInst.r * 1.35) pcCol = pcL < 0.09 ? vec3(0.58, 0.72, 0.90) : vec3(0.68, 0.82, 0.92);
+            else if (vCarInst.g > vCarInst.r * 1.08) pcCol = vec3(0.69, 0.82, 0.63);
+            else pcCol = vec3(0.95, 0.76, 0.60);
+          } else {
+            if (pcL > 0.86) pcCol = vec3(0.97, 0.93, 0.86);
+            else if (pcL > 0.72) pcCol = vec3(0.96, 0.87, 0.60);
+            else if (pcL > 0.44) pcCol = vec3(0.69, 0.83, 0.93);
+            else if (pcL > 0.17) pcCol = vec3(0.63, 0.85, 0.77);
+            else if (pcL > 0.055) pcCol = vec3(0.83, 0.74, 0.91);
+            else pcCol = vec3(0.93, 0.71, 0.64);
+          }
+          float isCarPaint = step(0.42, min(vCarVtx.r, min(vCarVtx.g, vCarVtx.b)));
+          artAlb = mix(artAlb, pow(pcCol, vec3(2.2)) * 0.88, isCarPaint);
+          artAlbLum = max(0.04, dot(artAlb, vec3(0.2126, 0.7152, 0.0722)));` : '';
     // Capture clean geometry normal before normal maps run, then flatten micro-bump when uArt = 1.
     s.fragmentShader = s.fragmentShader
       .replace(
@@ -130,21 +195,22 @@ export function stylizeMaterial(m) {
           vec3 artAlb = max(diffuseColor.rgb, vec3(0.0));
           float artAlbLum = max(0.04, dot(artAlb, vec3(0.2126, 0.7152, 0.0722)));
           float artNL = dot(reflectedLight.directDiffuse, vec3(0.2126, 0.7152, 0.0722)) / (artAlbLum * max(0.18, uSunI * 0.30));
-          float b1 = smoothstep(0.09, 0.16, artNL);
-          float b2 = smoothstep(0.52, 0.62, artNL);
+          ${pastelSnippet}
+          float b1 = smoothstep(0.08, 0.16, artNL);
+          float b2 = smoothstep(0.50, 0.62, artNL);
           vec3 artWN = normalize(inverseTransformDirection(normal, viewMatrix));
           float skyUp = 0.5 + 0.5 * artWN.y;
-          // Painterly palette lift: soften crushed darks, gently boost chroma and brush-tone blocks.
-          artAlb = mix(vec3(artAlbLum), artAlb, 1.25);
-          artAlb = pow(max(artAlb, vec3(0.0001)), vec3(0.80)) * 1.12;
-          artAlb = mix(artAlb, floor(artAlb * 9.0 + 0.5) / 9.0, 0.18);
-          vec3 shCol = mix(uArtShadow * 0.86, uArtShadow * 1.12, skyUp);
+          // Soft pastel storybook lift: luminous shadows, creamy warmth, gentle brush blocks.
+          artAlb = mix(vec3(artAlbLum), artAlb, 1.18);
+          artAlb = pow(max(artAlb, vec3(0.0001)), vec3(0.82)) * 1.10 * vec3(1.02, 0.995, 0.965);
+          artAlb = mix(artAlb, floor(artAlb * 9.0 + 0.5) / 9.0, 0.15);
+          vec3 shCol = mix(uArtShadow * 0.90, uArtShadow * 1.14, skyUp);
           vec3 artLight = mix(shCol, mix(uArtMid, uArtLit, b2), b1);
           float fres = 1.0 - max(0.0, dot(normal, normalize(vViewPosition)));
-          float artRim = pow(fres, 3.0) * (0.25 + 0.75 * b1);
+          float artRim = pow(fres, 3.0) * (0.28 + 0.72 * b1);
           float spLum = dot(reflectedLight.directSpecular, vec3(0.333));
-          vec3 artSpec = step(0.42, spLum / max(0.06, uSunI * 0.22)) * uArtLit * 0.22;
-          vec3 artOut = (artAlb + vec3(0.018)) * artLight + uArtRim * artRim * artAlbLum * 0.28 + artSpec + totalEmissiveRadiance;
+          vec3 artSpec = step(0.42, spLum / max(0.06, uSunI * 0.22)) * uArtLit * 0.20;
+          vec3 artOut = (artAlb + vec3(0.022)) * artLight + uArtRim * artRim * artAlbLum * 0.28 + artSpec + totalEmissiveRadiance;
           outgoingLight = mix(outgoingLight, artOut, uArt);
         }
         #include <opaque_fragment>`
