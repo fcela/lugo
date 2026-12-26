@@ -14,7 +14,7 @@ export function dressing(scene, w, d, fc, lamps, kerb) {
   const near = (g, m, l, D, sh) => l.length && nearInstances(scene, g, m, l, 48, D, sh), local = (i, x, y, z) => [i[0] + Math.cos(i[3]) * x + Math.sin(i[3]) * z, i[1] + y, i[2] - Math.sin(i[3]) * x + Math.cos(i[3]) * z, i[3], 1];
   const L = k => fc.l.get(k) || [], pots = [[], []], boxes = [], rail = [], lant = [], old = i => w.insideWall(i[0], i[2]);
   for (const i of L('hdoor')) { if (R() < .5) for (const s of [-1, 1]) if (R() < .8) pots[R() * 2 | 0].push(local(i, s * 1.18, 0, .34)); if (R() < .55) lant.push(local(i, 1.15, 2.15, 0)); }
-  for (const i of L('shop')) { if (R() < .3) pots[0].push(local(i, -1.3, 0, .3)); }
+  for (const i of L('shop')) { if (i[4] < 1000 && R() < .3) pots[0].push(local(i, -1.3, 0, .3)); }
   for (const i of L('win')) if (R() < .3) boxes.push(local(i, 0, .17 * i[5], .2)); for (const i of L('door')) if (R() < .42) rail.push(local(i, 0, .72 * i[5], .74));
   { const g = mergeGeometries([bush(150, 1.25, 1.5, .12, 0, 1.5, .08, .13), bush(60, .6, 1.1, .1, .3, 3.3, .07, .12), bush(40, .4, .9, .1, -.7, 3.1, .07, .11)]); near(g, leaf('#4f6d2c'), fc.ivy.filter((_, i) => i % 3), 75); near(g, leaf('#8a3b24'), fc.ivy.filter((_, i) => i % 3 === 0), 75); }
   const terra = '#a4552f'; near(merged([[cy(.24, .16, .36, 0, .18, 0), terra], [cy(.26, .26, .06, 0, .36, 0), terra], [cy(.22, .22, .02, 0, .385, 0), '#2b2018']]), std, [...pots[0], ...pots[1]], 60, true);
