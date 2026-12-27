@@ -1,6 +1,7 @@
 // The square on the Ronda da Muralla by Cortiña da Cerca: rusted steel planters for small olive trees along the kerb and three flagpoles, placed from street photographs.
 import * as THREE from 'three';
 import { merged } from './city.js';
+import { surface } from './assets.js';
 // s metres along the street towards the south-east, n metres from its middle line towards the square
 const at = (s, n) => [63.4 + .74 * s + .672 * n, -338.1 + .672 * s - .74 * n], TURN = Math.atan2(-.672, .74);
 export function square(scene, w) {
@@ -12,4 +13,8 @@ export function square(scene, w) {
   // Each flag hangs folded from the top of its pole; the folds deepen towards the free edge.
   const cloth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide }), flag = pick => { const g = new THREE.PlaneGeometry(1, 1, 28, 40), P = g.attributes.position, col = []; for (let i = 0; i < P.count; i++) { const u = P.getX(i) + .5, v = .5 - P.getY(i), c = new THREE.Color(pick(u, v)); col.push(c.r, c.g, c.b); P.setXYZ(i, .06 + u * .8, 9.35 - v * 1.3 - u * .7, Math.sin(u * 11 + v * 1.5) * .1 * (.2 + u)); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g; };
   [(u, v) => Math.abs(u - v) < .17 ? '#5b9fd0' : '#f1f1ee', (u, v) => v > .25 && v < .75 ? '#e6b325' : '#b3202a', () => '#24409a'].forEach((pick, i) => { const p = at(29 + i * 2.6, 10); put(pole, p); put(flag(pick), p, cloth); w.block(w.px(...p)); });
+  // Office tower on the Ronda, over the two-storey wing: its body, flat roof and glazed courtyard, from the PNOA aerial photo. The windows are in data/fronts.json.
+  const P = [[168.4, -256.1], [184.5, -241.3], [204.9, -264.4], [188.6, -279.5]], mid = P.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), y0 = Math.min(w.terrain(163, -258.8), w.terrain(173.2, -249.6), w.terrain(188.6, -235.7)) + 13.6;
+  const slab = (k, h, y, m) => { const s = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(mid[0] + (x - mid[0]) * k, -(mid[1] + (z - mid[1]) * k)))), o = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), m); o.position.y = y; o.castShadow = o.receiveShadow = true; G.add(o); };
+  slab(.975, 12.3, y0, surface('plaster', { vertexColors: false, tint: '#b9b6ae' })); slab(.42, .9, y0 + 12.3, new THREE.MeshStandardMaterial({ color: '#aebcc2', roughness: .25, metalness: .2 }));
 }
