@@ -188,10 +188,10 @@
 2977 cG ss GG GG
 2980 rG ss GG GG
 2984 oG s bb bb
-3005 wG ss ggb ggb ggb
-3024 wG ss bb bb bb
+3005 cG @17.3 ^sw ss www www www www
+3024 bG @16.4 ^sw ss www www www www
 3070 wG @12.7 ^sw ss bbb www
-3083 cG ss wwg wwg
+3083 yG @11.9 ^sw ss www www
 3086 sG @21.1 ^sw ss www www www www
 3093 sG ss GWG GWG WWW
 3104 oG ss Gm Gm
@@ -492,3 +492,9 @@
 7909 RG @13 . . .
 3073 sG @13.0 ^w ss bbbb bbbb
 3091 wG @22.3 ^sw ss wbbw wbbw wbbw wbbw wbbw
+3019 cG @16.5 ^sw ss www www www www
+3023 cG @17.0 ^sw ss www www www www
+3026 bG @16.7 ^sw ss www www www www
+3054 cG @17.4 ^sw ss www www www www
+3069 yG @12.1 ^sw ss gg gg
+3099 sG @14.1 ^sw ss www www www
