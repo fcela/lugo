@@ -68,7 +68,7 @@ export const longer = (p, e) => { const q = p.slice(), n = q.length, a = Math.hy
 export function collisionMask(d) {
   const B = d.bounds, n = B.size * HALF, c = canvas(n); c.fillStyle = '#000'; c.fillRect(0, 0, n, n); c.globalCompositeOperation = 'lighter';
   const fill = (rs, col) => { c.beginPath(); for (const r of rs) { path(c, B, r); c.closePath(); } c.fillStyle = col; c.fill('evenodd'); };
-  for (const b of d.buildings) if (b.k !== 'r') fill(b.r, '#f00');
+  for (const b of d.buildings) if (b.k !== 'r' && !b.up) fill(b.r, '#f00'); // one can walk under roofs and overhangs
   for (const p of d.wall.polys) fill(p, '#00ff00');
   for (const g of d.gates) for (const s of [-1, 1]) { const o = (g.w + d.wall.pier) / 2 * s; fill([gateRect({ ...g, x: g.x - g.vz * o, z: g.z + g.vx * o }, d.wall.pier, g.d)], '#0f0'); }
   // the mapped buildings narrow this street to nothing at one point

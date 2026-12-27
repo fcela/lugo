@@ -39,7 +39,7 @@ Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `
 
 ## What is real and what is estimated
 From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, pavements, parking, shop and street names, and mapped trees, benches, monuments and fountains.
-From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 413 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
+From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 419 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
 Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, people, traffic, most street lamps, bollards, plants, the look of the shop signs and street plates and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
 
 ## Deployment

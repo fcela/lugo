@@ -116,7 +116,7 @@ for (const e of osm) {
       if (on.filter(Boolean).length > 1 && !(t.building === 'roof')) { o.forEach((p, i) => { if (on[i]) o[i] = [p[0] - .9498 * 3.2, p[1] + .3128 * 3.2]; }); h = Math.min(...o.map(p => p[1])) < -130 ? 13 : 10.2; } }
     if (!h) h = HGT[t.building] || (Math.abs(area(o)) < 25 ? 3 : 7);
     const k = sacred ? 'c' : e.id === 18129612 ? 't' : /warehouse|industrial|garage|shed|supermarket/.test(t.building || '') ? 'w' : t.building === 'roof' ? 'r' : 'h';
-    const b = { h: k === 'w' || h < 4 ? Math.max(h, 3) : h + .8, k, o, ins: ins.filter(i => inside(i[0], o)), id: e.id, mat: t['building:material'] };
+    const b = { h: k === 'w' || h < 4 ? Math.max(h, 3) : h + .8, k, o, ins: ins.filter(i => inside(i[0], o)), id: e.id, mat: t['building:material'], up: parseFloat(t.min_height) || (parseFloat(t['building:min_level']) || 0) * 3 }; // `up`: height at which an overhang or a room over a passage begins
     (t['building:part'] && !t.building ? parts : raw).push(b);
     if (t.name && t.name !== 'Caritas' && t.brand !== 'Caritas' && (sacred || t.historic || t.amenity === 'townhall')) places.push({ name: t.name, p: centroid(o), d: Math.sqrt(Math.abs(area(o))) * .6 + 12 });
   }
@@ -150,7 +150,7 @@ const emit = (b, r, last) => {
   r = r.map((q, i) => wind(tidy(q), i === 0)).filter(q => q.length > 2 && Math.abs(area(q)) > 1); if (!r.length) return;
   const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k !== 'h' ? 14 : inside(r[0][0], wInner) ? 22 : 9) : null;
   if (roof) roofs++;
-  buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }), ...(OWN.has(b.id) && { own: 1 }), ...(BARE.has(b.id) && { bare: BARE.get(b.id) }) });
+  buildings.push({ h: r1(b.h), k: b.k, r: r.map(flat), ...(roof && { roof }), ...(b.id === 8010910 && { cat: 1 }), ...(b.id === 84660936 && { market: 1 }), ...(OWN.has(b.id) && { own: 1 }), ...(b.up >= 2.5 && b.h > b.up + 1.5 && { up: r1(Math.max(b.up, 3.2)) }), ...(BARE.has(b.id) && { bare: BARE.get(b.id) }) });
 };
 for (const b of raw) {
   const xs = b.o.map(p => p[0]), zs = b.o.map(p => p[1]), hit = [];
@@ -278,6 +278,8 @@ for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings)
 // Pazo de San Marcos: the arcade in front of the entrance is open, so its footprint is taken out; landmarks.js models it. The yard walls of the old prison are modelled there too.
 { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - 28.8, b.r[0][1] + 246.4) < .2), p = []; if (!b) throw new Error('Pazo de San Marcos not found'); for (let i = 0; i < b.r[0].length; i += 2) if (Math.hypot(b.r[0][i] - 55.8, b.r[0][i + 1] + 198.8) > .3 && Math.hypot(b.r[0][i] - 47, b.r[0][i + 1] + 213.3) > .3) p.push([b.r[0][i], b.r[0][i + 1]]); b.r = [flat(p)]; const roof = skeleton(p, 22); if (roof) b.roof = roof; else delete b.roof;
   const c = world.buildings.find(b => Math.hypot(b.r[0][0] - 203.1, b.r[0][1] - 332.2) < .2), e = world.buildings.find(b => Math.hypot(b.r[0][0] - 204.7, b.r[0][1] - 323.4) < .2); if (!c || !e) throw new Error('old prison not found'); c.own = e.own = 1; }
+// Overhangs the map does not mark, measured on photographs: first corner, height at which they begin.
+for (const [x, z, up] of [[72, 323.1, 6.9]]) { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('overhang not found'); b.up = up; }
 // Buildings that overlap the Roman wall on the map are cut back to its face. The list keeps its order: data/facades.txt refers to positions in it.
 { let cut = 0; const pairs = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i], r[i + 1]]); return o; }, polys = world.wall.polys.map(p => p.map(pairs)), box = polys.map(p => { const X = p[0].map(q => q[0]), Z = p[0].map(q => q[1]); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; });
   for (const b of world.buildings) { if (b.own || b.cat || b.market || b.bare) continue; const o = pairs(b.r[0]), near = polys.filter((_, i) => { const [x0, z0, x1, z1] = box[i]; return o.some(p => p[0] > x0 && p[0] < x1 && p[1] > z0 && p[1] < z1); }); if (!near.length || !near.some(p => o.some(q => inside(q, p[0]) && !p.slice(1).some(h => inside(q, h))))) continue;
@@ -293,6 +295,12 @@ for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings)
   // Wall-visible landmarks modelled in src/landmarks.js stay in world.buildings (preserving indices) with own=1.
   const WALL_OWN = [[126.7, -383.6, 4], [150.7, -386.7, 3], [139, -394.9, 3], [126.6, -403.4, 3], [236.8, 341.2, 4], [231.2, 334.7, 4], [-313.3, 129.1, 4]];
   let wOwn = 0; world.buildings.forEach(b => { const q = shape(b.r[0]); if (WALL_OWN.some(([x, z, r]) => Math.hypot(q.x - x, q.z - z) < r && q.A > 150)) { b.own = 1; wOwn++; } });
+// Of the raised parts only shallow ones against a wall are drawn above the street. For the others the map has no ground floor of their own, so they are drawn down to the ground.
+{ const ring = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i], r[i + 1]]); return o; }, low = world.buildings.filter(b => !b.up && !b.own && b.k !== 'r').map(b => ring(b.r[0])), box = low.map(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]);
+  const solid = p => low.some((r, i) => p[0] >= box[i][0] && p[0] <= box[i][2] && p[1] >= box[i][1] && p[1] <= box[i][3] && inside(p, r)); let kept = 0;
+  for (const b of world.buildings) { if (!b.up) continue; const r = ring(b.r[0]); let P = 0, held = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L; P += L; for (const t of [.1, .3, .5, .7, .9]) if (solid([p[0] + (q[0] - p[0]) * t + nx * .4, p[1] + (q[1] - p[1]) * t + nz * .4])) held += L / 5; });
+    if (b.r.length > 1 || 2 * Math.abs(area(r)) / P > 1.8 || held < .33 * P) delete b.up; else kept++; }
+  console.log('overhangs above the street', kept); }
   console.log('wall-landmark own flags set', wOwn); }
 // Walls and fences stop where a street or path crosses them and in front of the city gates. The walls around the cathedral's west doors are low.
 { let cuts = 0; const F = world.furniture, mouths = gates.map(g => ({ w: g.w + 2, p: [g.x - g.vx * 16, g.z - g.vz * 16, g.x + g.vx * 16, g.z + g.vz * 16] })); for (const k of ['walls', 'fences', 'hedges']) F[k] = F[k].flatMap(([h, p]) => { if (k === 'walls' && !h && Math.hypot(p[0] + 105, p[1] - 232) < 32) h = .5; const at = [0]; for (let i = 2; i < p.length; i += 2) at.push(at.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); const gaps = [];
