@@ -76,8 +76,8 @@
 3263 oG wwwww wwwww
 3307 wG sss GGG GGG
 3415 GG ds wg wg GG
-3416 DG ss GG gg gg
-3436 nG ss WWW MWW WWW
+3416 gG @17 ds bb GG GG
+3436 sG @14.9 ss www www www
 3443 wG d b b
 3469 wG l d
 # Next to Praza Maior
@@ -287,7 +287,7 @@
 2806 cG s mm mm
 3075 yG ddd bbbbb bbbbb
 3442 wR d l
-3449 cG ss Mm Mm Mm
+3449 wG @16.2 ss ww ww ww
 4184 cG ss WG WG WG
 4228 gG ss mm mm mm
 4254 wG ss WMW WMW
@@ -447,3 +447,7 @@
 4728 c @16.8 ^ne AA ww ww
 4731 w @18.8 ^ne sss www wwww
 4737 n @21.8 ^ne sss bwb bwb
+3461 yG @16.4 ds wmw wmw wmw
+3464 sG @14.9 ss www www www
+3448 nG @16.6 ^se ss mm mm mm mm
+3460 wG @14.8 ^ne ds gbg gbg
