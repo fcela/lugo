@@ -35,6 +35,7 @@ export class World {
   }
   px(x, z) { const B = this.bounds, i = (x - B.x0) * HALF | 0, j = (z - B.z0) * HALF | 0, n = B.size * HALF; return i < 0 || j < 0 || i >= n || j >= n ? -1 : (j * n + i) * 4; }
   block(p) { if (p >= 0) this.mask[p >> 2] |= 1; } // p comes from px()
+  open(p) { if (p >= 0) this.mask[p >> 2] &= ~1; }
   building(x, z) { const p = this.px(x, z); return p < 0 || (this.mask[p >> 2] & 1) > 0; }
   wallSolid(x, z) { const p = this.px(x, z); return p >= 0 && (this.mask[p >> 2] & 2) > 0; }
   onWallArea(x, z) { const p = this.px(x, z); return p >= 0 && (this.mask[p >> 2] & 4) > 0; }
