@@ -451,3 +451,15 @@
 3464 sG @14.9 ss www www www
 3448 nG @16.6 ^se ss mm mm mm mm
 3460 wG @14.8 ^ne ds gbg gbg
+653 RR @3.7 .
+676 ww @6.8 .l .b
+675 ww @6.8 dw bw
+628 RR @5.6 . .
+135 RR @4.6 .
+130 ww @8.4 dw ww
+132 ww @8.4 d ww
+149 ww @7 l w
+125 ww @7 dw ww
+133 ww @9 dw ww
+144 cG @9 www www
+137 ww @6.8 dw ww

@@ -37,7 +37,8 @@ export function furniture(scene, w, d) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g; };
   const show = (g, m) => { if (!g.attributes.position.count) return; const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; scene.add(o); };
   const leaf = tex.grass.c.clone(); leaf.wrapS = leaf.wrapT = THREE.RepeatWrapping; leaf.repeat.set(.9, .9); leaf.needsUpdate = true; show(run(S.hedges, .75, 1.3), new THREE.MeshStandardMaterial({ map: leaf, color: '#8aa06a', roughness: .95 }));
-  const stone = tex.plain.c.clone(); stone.wrapS = stone.wrapT = THREE.RepeatWrapping; stone.repeat.set(.4, .4); stone.needsUpdate = true; show(run(S.walls, .35, 1.6), new THREE.MeshStandardMaterial({ map: stone, color: '#b5afa3', roughness: .92 }));
+  const stone = tex.plain.c.clone(); stone.wrapS = stone.wrapT = THREE.RepeatWrapping; stone.repeat.set(.4, .4); stone.needsUpdate = true; show(run(S.walls.filter(l => l[0] < 3.5), .35, 1.6), new THREE.MeshStandardMaterial({ map: stone, color: '#b5afa3', roughness: .92 }));
+  { const t = ['c', 'n'].map(k => { const q = tex.wall[k].clone(); q.wrapS = q.wrapT = THREE.RepeatWrapping; q.repeat.set(.4, .4); q.needsUpdate = true; return q; }); show(run(S.walls.filter(l => l[0] >= 3.5), .45, 4), new THREE.MeshStandardMaterial({ map: t[0], normalMap: t[1], color: '#cfc4b4', roughness: .95 })); } // tall dry-stone walls
   const rail = railPanel(new THREE.MeshStandardMaterial({ color: '#23282a', roughness: .5, metalness: .5 }), false); { const g = run(S.fences, 0, 1.2), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) / .12); show(g, rail); }
   return { update, count: Object.fromEntries(Object.entries(S).map(([k, v]) => [k, v.length])) };
 }
