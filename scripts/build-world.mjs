@@ -69,6 +69,11 @@ const wallRel = osm.find(e => e.id === 1225220), loopWay = osm.find(e => e.id ==
 const loop = open(line(loopWay.geometry));
 const big = rs => rs.sort((a, b) => Math.abs(area(b)) - Math.abs(area(a)))[0];
 const wOuter = big(rings(wallRel.members, 'outer')), wInner = big(rings(wallRel.members, 'inner'));
+// Porta de San Pedro: the two round towers and the recess with the arch between them, from street photographs (the map draws the towers with few corners).
+{ const near = p => Math.hypot(p[0] - 351, p[1] - 97) < 17 && p[1] < 107.5 && p[0] > 341 && p[1] > 85, i0 = wOuter.findIndex((p, i) => near(p) && !near(wOuter.at(i - 1))), n = wOuter.filter(near).length;
+  const spline = q => q.slice(1, -2).flatMap((b, i) => { const a = q[i], c = q[i + 2], d = q[i + 3]; return [0, .25, .5, .75].map(t => [0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3))); }).concat([q.at(-2)]), arc = q => spline([q[0], ...q, q.at(-1)]);
+  const north = arc([[359.3, 86.2], [360.3, 87.9], [360.5, 89.8], [360, 91.5], [358.8, 93], [357.2, 94.1], [355.1, 94.8], [353.35, 94.6], [351.7, 94.1]]), south = arc([[349.1, 97.3], [350.1, 99], [350.6, 100.6], [350.5, 102.7], [349.8, 104.5], [348.6, 105.8], [347, 107], [345.1, 107.5], [343.3, 107.3], [341.3, 105.9]]), ring = [...north, ...south];
+  if (i0 < 0 || !wOuter.slice(i0, i0 + n).every(near)) throw new Error('San Pedro: unexpected wall outline'); const first = wOuter[i0]; wOuter.splice(i0, n, ...(Math.hypot(first[0] - 359, first[1] - 86) < Math.hypot(first[0] - 342, first[1] - 106) ? ring : ring.reverse())); }
 const WALL_H = 10;
 const loopDense = []; // 4 m samples of the walk on top
 for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let k = 0; k < n; k++) loopDense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
@@ -76,15 +81,16 @@ const base = loopDense.map(p => demAt(...p)), N = base.length;
 const tops = base.map((_, i) => { let s = 0, w = 0; for (let k = -16; k <= 16; k++) { const g = Math.exp(-k * k / 100); s += base[(i + k + N) % N] * g; w += g; } return s / w + WALL_H; });
 const inWall = p => inside(p, wOuter) && !inside(p, wInner);
 // Opening width and height in metres are visual estimates; positions and directions come from the map.
-const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [4.4, 5.4], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.8, 5.2], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 5.6] };
+const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.8, 5.2], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 5.6] };
 const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
   const p = e.geometry ? centroid(open(line(e.geometry))) : pt(e);
   let best, bd = 1e9;
   for (const w of osm) if (w.type === 'way' && w.tags?.tunnel === 'building_passage') { const g = line(w.geometry), d = Math.min(...g.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))); if (d < bd) { bd = d; best = g; } }
   let vx = best.at(-1)[0] - best[0][0], vz = best.at(-1)[1] - best[0][1]; const l = Math.hypot(vx, vz); vx /= l; vz /= l;
   const m = [(best[0][0] + best.at(-1)[0]) / 2, (best[0][1] + best.at(-1)[1]) / 2];
-  const [w, h] = SIZE[e.tags.name]; let a = 0, b = 0; // extent of wall along the passage
-  for (let u = -w / 2 - 1; u <= w / 2 + 1; u += .5) for (let t = -14; t <= 14; t += .25) if (inWall([m[0] - vz * u + vx * t, m[1] + vx * u + vz * t])) { a = Math.min(a, t); b = Math.max(b, t); }
+  const [w, h] = SIZE[e.tags.name], pedro = e.tags.name === 'Porta de San Pedro'; let a = 0, b = 0; // extent of wall along the passage
+  if (pedro) { vx = .85; vz = .5268; } const half = pedro ? w / 2 - .3 : w / 2 + 1; // its arch stands back between the towers
+  for (let u = -half; u <= half; u += .5) for (let t = -14; t <= 14; t += .25) if (inWall([m[0] - vz * u + vx * t, m[1] + vx * u + vz * t])) { a = Math.min(a, t); b = Math.max(b, t); }
   a -= .35; b += .35;
   return { name: e.tags.name, x: r1(m[0] + vx * (a + b) / 2), z: r1(m[1] + vz * (a + b) / 2), vx: +vx.toFixed(4), vz: +vz.toFixed(4), d: r1(b - a), w, h, date: e.tags.start_date };
 });

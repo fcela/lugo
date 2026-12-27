@@ -22,6 +22,7 @@ import { aguirre, inStreet, STEP, AXIS } from './aguirre.js';
 import { square } from './square.js';
 import { fronts, photographed } from './fronts.js';
 import { evergreens } from './evergreens.js';
+import { granite, TILE } from './granite.js';
 import { PASSAGE, longer, coverMap, isCar, kerb, HALF } from './world.js';
 const CH = 256;
 export class Batch { // merges faces per material and 256 m tile
@@ -247,10 +248,15 @@ function romanWall(bt, w, d) {
         const a = q[i], b = q[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .02) continue; const u0 = run / 5, u1 = (run += L) / 5;
         const ta = w.wallTop(...a), tb = w.wallTop(...b), ga = w.terrain(...a) - .5, gb = w.terrain(...b) - .5, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, gate = onGate(mx, mz);
         const ramp = w.rampSegs.some(r => { const e = r.pts.at(-1), f = r.pts.at(-2); return Math.min(Math.hypot(e[0] - mx, e[1] - mz), Math.hypot((e[0] + f[0]) / 2 - mx, (e[1] + f[1]) / 2 - mz)) < r.w / 2 + .6; }); // opening where stairs or a ramp arrive
+        const pedro = d.gates.some(g => g.name === 'Porta de San Pedro' && Math.hypot(mx - g.x, mz - g.z) < 14);
         const ph = gate || ramp ? 0 : w.insideWall(mx + nor[i][0] * 2, mz + nor[i][1] * 2) ? .55 : 1.05;
-        const outer = !gate && ph > .9, k = outer ? .7 : 0, fa = [a[0] + (a[0] - inn[i][0]) * k, a[1] + (a[1] - inn[i][1]) * k], j = (i + 1) % n, fb = [b[0] + (b[0] - inn[j][0]) * k, b[1] + (b[1] - inn[j][1]) * k];
-        const face = outer && d.gates.some(g => { const dx = mx - g.x, dz = mz - g.z, side = -dx * g.vz + dz * g.vx; return g.name === 'Porta de San Pedro' ? Math.hypot(dx, dz) < 17 : g.name === 'Porta de Santiago' && Math.hypot(dx, dz) < 19 && side > 0; }) ? 'ashlar' : 'wall';
-        { const bb = bt.get(face, ...a), A = [fa[0], ga, fa[1], .62], Bq = [fb[0], gb, fb[1], .62], C = [b[0], tb + ph, b[1]], D = [a[0], ta + ph, a[1]], v1 = (ta + ph - ga) / 5; bt.tri(bb, A, D, C, [u0, 0], [u0, v1], [u1, v1], WHITE); bt.tri(bb, A, C, Bq, [u0, 0], [u1, v1], [u1, 0], WHITE); }
+        const outer = !gate && ph > .9, k = outer ? pedro ? .3 : .7 : 0, fa = [a[0] + (a[0] - inn[i][0]) * k, a[1] + (a[1] - inn[i][1]) * k], j = (i + 1) % n, fb = [b[0] + (b[0] - inn[j][0]) * k, b[1] + (b[1] - inn[j][1]) * k];
+        const face = outer && d.gates.some(g => { const dx = mx - g.x, dz = mz - g.z, side = -dx * g.vz + dz * g.vx; return g.name === 'Porta de Santiago' && Math.hypot(dx, dz) < 19 && side > 0; }) ? 'ashlar' : 'wall';
+        if (outer && pedro) { // smooth granite towers with a darker slate rim
+          const rim = 1.1, mix = (p, q, y0, y1, y) => { const t = (y - y0) / (y1 - y0); return [p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t]; }, ya = ta + ph - rim, yb = tb + ph - rim, u = [run - L, run], g = bt.get('granite', ...a), r = bt.get('wall', ...a), A = mix(fa, a, ga, ta + ph, ya), Q = mix(fb, b, gb, tb + ph, yb), uv = (s, y) => [s / TILE[0], (y - 440) / TILE[1]];
+          bt.tri(g, [fa[0], ga, fa[1], .8], A, Q, uv(u[0], ga), uv(u[0], ya), uv(u[1], yb), WHITE); bt.tri(g, [fa[0], ga, fa[1], .8], Q, [fb[0], gb, fb[1], .8], uv(u[0], ga), uv(u[1], yb), uv(u[1], gb), WHITE);
+          const dark = [.72, .7, .67], T = [a[0], ta + ph, a[1]], U = [b[0], tb + ph, b[1]]; bt.tri(r, A, T, U, [u0, 0], [u0, rim / 5], [u1, rim / 5], dark); bt.tri(r, A, U, Q, [u0, 0], [u1, rim / 5], [u1, 0], dark);
+        } else { const bb = bt.get(face, ...a), A = [fa[0], ga, fa[1], .62], Bq = [fb[0], gb, fb[1], .62], C = [b[0], tb + ph, b[1]], D = [a[0], ta + ph, a[1]], v1 = (ta + ph - ga) / 5; bt.tri(bb, A, D, C, [u0, 0], [u0, v1], [u1, v1], WHITE); bt.tri(bb, A, C, Bq, [u0, 0], [u1, v1], [u1, 0], WHITE); }
         ends[i] = ph && [a, inn[i], ta, b, inn[(i + 1) % n], tb, ph, u0];
         if (!ph) continue; const c = inn[i], e = inn[(i + 1) % n];
         bt.wall('wall', ...e, ...c, tb - .05, ta - .05, tb + ph, ta + ph, u1, u0, 0, ph / 5, WHITE, .8);
@@ -275,12 +281,13 @@ function romanWall(bt, w, d) {
   }
 }
 // The ten gates: a granite arch through the wall, ringed with voussoirs, carrying the walk on top between two parapets.
-function gates(scene, w, d) {
+function gates(scene, w, d, mats) {
+  const pale = mats.granite.clone(); pale.vertexColors = false; pale.side = THREE.DoubleSide; for (const k of ['map', 'bumpMap']) { pale[k] = pale[k].clone(); pale[k].repeat.set(1 / TILE[0], 1 / TILE[1]); } const pales = [], irons = [];
   const mat = surface('ashlar', { vertexColors: false, side: THREE.DoubleSide }), floor = surface('gravel', { vertexColors: false }), stones = [], decks = [], slates = [];
   for (const g of d.gates) {
-    const y0 = w.terrain(g.x, g.z), W = g.w / 2, P = W + d.wall.pier, D = g.d, rise = Math.min(W, g.h * .55), sp = g.h - rise, end = x => w.wallTop(g.x + g.vz * x, g.z - g.vx * x) - y0, tl = end(-P), tr = end(P); // local x runs along the wall, z through it
+    const pedro = g.name === 'Porta de San Pedro', y0 = w.terrain(g.x, g.z), W = g.w / 2, P = W + d.wall.pier, D = g.d, rise = Math.min(W, g.h * .55), sp = g.h - rise, end = x => w.wallTop(g.x + g.vz * x, g.z - g.vx * x) - y0, tl = end(-P), tr = end(P); // local x runs along the wall, z through it
     const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(g.vz, 0, -g.vx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(g.vx, 0, g.vz)).setPosition(g.x, y0, g.z);
-    const add = (geo, list = stones) => { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let k = 0; k < p.count; k++) { const a = Math.abs(n.getX(k)), b = Math.abs(n.getY(k)), c = Math.abs(n.getZ(k)); c >= a && c >= b ? u.setXY(k, p.getX(k), p.getY(k)) : a >= b ? u.setXY(k, p.getZ(k), p.getY(k)) : u.setXY(k, p.getX(k), p.getZ(k)); } geo.applyMatrix4(m4); list.push(geo); };
+    const add = (geo, list = pedro ? pales : stones) => { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let k = 0; k < p.count; k++) { const a = Math.abs(n.getX(k)), b = Math.abs(n.getY(k)), c = Math.abs(n.getZ(k)); c >= a && c >= b ? u.setXY(k, p.getX(k), p.getY(k)) : a >= b ? u.setXY(k, p.getZ(k), p.getY(k)) : u.setXY(k, p.getX(k), p.getZ(k)); } geo.applyMatrix4(m4); list.push(geo); };
     const slab = (pts, z0, z1, list) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); add(new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), list); }, arc = (a, k = 0) => [Math.cos(a) * (W + k), sp + Math.sin(a) * (rise + k)];
     const hole = []; for (let i = 0; i <= 28; i++) hole.push(arc(Math.PI * (1 - i / 28)));
     slab([[-P, -1.5], [-W, -1.5], ...hole, [W, -1.5], [P, -1.5], [P, tr - .04], [-P, tl - .04]], -D / 2, D / 2);
@@ -291,9 +298,11 @@ function gates(scene, w, d) {
     slab([[-P, tl - .1], [P, tr - .1], [P, tr], [-P, tl]], -D / 2, D / 2, decks);
     const n = 2 * Math.round((Math.PI * (W + rise) / 2) / 1.3) + 1; for (let i = 0; i < n; i++) { const a = Math.PI * (i + .012) / n, b = Math.PI * (i + .988) / n, m = (a + b) / 2, key = i === n >> 1, k = Math.min(key ? 1 : .8, Math.min(tl, tr) - g.h - .5); for (const e of [-1, 1]) slab([arc(a, -.03), arc(m, -.03), arc(b, -.03), arc(b, k), arc(m, k), arc(a, k)], ...(e < 0 ? [-D / 2 - (key ? .13 : .06), -D / 2 + .1] : [D / 2 - .1, D / 2 + (key ? .13 : .06)])); }
     const rows = Math.max(3, Math.round(sp / .62)); for (const q of [-1, 1]) for (const e of [-1, 1]) for (let i = 0; i < rows; i++) add(new THREE.BoxGeometry(d.wall.pier - (i % 2 ? .28 : .04), sp / rows - .03, .3).translate(q * (W + (d.wall.pier - (i % 2 ? .28 : .04)) / 2 - .03), (i + .5) * sp / rows, e * D / 2)); // quoins
-    for (const e of [-1, 1]) { const h = w.insideWall(g.x + g.vx * e * (D / 2 + 2), g.z + g.vz * e * (D / 2 + 2)) ? .55 : 1.05, z = e * (D / 2 - .2); slab([[-P, tl - .3], [P, tr - .3], [P, tr - .02], [-P, tl - .02]], e * D / 2 - .2, e * D / 2 + .2); slab([[-P, tl], [P, tr], [P, tr + h], [-P, tl + h]], z - .22, z + .22); slab([[-P, tl + h], [P, tr + h], [P, tr + h + .12], [-P, tl + h + .12]], z - .29, z + .29); } // string course, parapet, coping
+    for (const e of [-1, 1]) { if (pedro && !w.insideWall(g.x + g.vx * e * (D / 2 + 2), g.z + g.vz * e * (D / 2 + 2))) { // the side of the Ronda has a moulded edge and an iron railing
+      const z = e * D / 2; slab([[-P, tl - .35], [P, tr - .35], [P, tr], [-P, tl]], z - .3, z + .28); for (let x = -P; x <= P; x += .13) add(new THREE.BoxGeometry(.025, 1.15, .025).translate(x, (tl + tr) / 2 + .575, z), irons); for (const h of [.1, .95, 1.15]) add(new THREE.BoxGeometry(2 * P, .045, .05).translate(0, (tl + tr) / 2 + h, z), irons); continue; }
+      const h = w.insideWall(g.x + g.vx * e * (D / 2 + 2), g.z + g.vz * e * (D / 2 + 2)) ? .55 : 1.05, z = e * (D / 2 - .2); slab([[-P, tl - .3], [P, tr - .3], [P, tr - .02], [-P, tl - .02]], e * D / 2 - .2, e * D / 2 + .2); slab([[-P, tl], [P, tr], [P, tr + h], [-P, tl + h]], z - .22, z + .22); slab([[-P, tl + h], [P, tr + h], [P, tr + h + .12], [-P, tl + h + .12]], z - .29, z + .29); } // string course, parapet, coping
   }
-  for (const [l, m] of [[stones, mat], [decks, floor], [slates, surface('wall', { vertexColors: false })]]) { if (!l.length) continue; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; scene.add(o); }
+  for (const [l, m] of [[stones, mat], [decks, floor], [slates, surface('wall', { vertexColors: false })], [pales, pale], [irons, new THREE.MeshStandardMaterial({ color: '#23272a', roughness: .6, metalness: .3 })]]) { if (!l.length) continue; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; scene.add(o); }
 }
 let coverPixels; const pixels = c => coverPixels ??= c.getContext('2d').getImageData(0, 0, c.width, c.height).data; // read once, shared by trees, kerbs and streets
 export function instances(scene, geo, mat, list, shadow = true) { // list of [x,y,z,rot,scale,colour?], split into tiles for culling
@@ -407,7 +416,7 @@ function street(scene, w, d, cover) {
 }
 export async function buildCity(scene, w, d, step) {
   scene.add(draft.real); await step('Streets'); const cover = terrain(scene, w, d);
-  await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
+  await step('Stone and glass'); const mats = makeMaterials(); mats.granite = granite(); const bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); const frontStyle = fronts(scene, w);
   await step('Trees'); const treeStyle = trees(scene, w, d, cover), greenStyle = evergreens(scene, w, d), setArt = on => { treeStyle(on); greenStyle(on); frontStyle(on); }; const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
