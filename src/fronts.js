@@ -33,7 +33,7 @@ function wall(F, rects, uv, mat, cuts = []) { // cuts: heights where the wall ch
   return Object.entries(out).map(([m, { P, N, U }]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return [m, g]; });
 }
 const mats = new Map(), paint = name => { // 'ashlar#d8d0c0' is a surface with a tint, '#2b5fa8' plain paint
-  if (!mats.has(name)) { const [s, c] = name.split('#'); mats.set(name, s ? surface(s, { vertexColors: false, tint: '#' + c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: '#' + c, roughness: .6, side: THREE.DoubleSide })); } return mats.get(name); };
+  if (!mats.has(name)) { const [s, c] = name.split('#'); mats.set(name, s ? surface(s, { vertexColors: false, tint: '#' + c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial(name === '#33424d' ? { color: '#46555f', roughness: .12, metalness: .75, side: THREE.DoubleSide } : { color: '#' + c, roughness: .6, side: THREE.DoubleSide })); } return mats.get(name); };
 function model(f, F) {
   const { mx, my } = F, M = f.model, parts = {}, add = (m, g) => (parts[m] ??= []).push(g.index ? g.toNonIndexed() : g);
   // a box between two photo points, from d0 to d1 metres in front of the wall
