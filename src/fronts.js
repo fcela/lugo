@@ -14,7 +14,8 @@ function frame(f, w) {
   const l = f.line, len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
   const [W, H] = f.size, L = len.at(-1), top = Math.min(...l.map(p => w.terrain(...p))) + f.height + (f.lift || 0), corners = len.map(v => v / L * W);
   const dir = s => { let k = 1; while (k < l.length - 1 && corners[k] < s) k++; const a = l[k - 1], b = l[k], e = len[k] - len[k - 1]; return [a, (b[0] - a[0]) / e, (b[1] - a[1]) / e, len[k - 1]]; }; // the stretch of wall that `s` lies on
-  const at = (u, v, d, s = u) => { const [a, dx, dz, o] = dir(s), t = u / W * L - o; return [a[0] + dx * t - dz * (d + .3), top - v / H * f.height, a[1] + dz * t + dx * (d + .3)]; };
+  const mitre = l.map((p, k) => { if (!k || k === l.length - 1) return null; const n = [k - 1, k].map(i => { const e = len[i + 1] - len[i]; return [-(l[i + 1][1] - l[i][1]) / e, (l[i + 1][0] - l[i][0]) / e]; }), c = 1 + n[0][0] * n[1][0] + n[0][1] * n[1][1]; return c > .3 && [(n[0][0] + n[1][0]) / c, (n[0][1] + n[1][1]) / c]; }); // where two stretches meet, both end on the same line
+  const at = (u, v, d, s = u) => { const k = corners.findIndex((c, i) => mitre[i] && Math.abs(c - u) < .01); if (k > 0) return [l[k][0] + mitre[k][0] * (d + .3), top - v / H * f.height, l[k][1] + mitre[k][1] * (d + .3)]; const [a, dx, dz, o] = dir(s), t = u / W * L - o; return [a[0] + dx * t - dz * (d + .3), top - v / H * f.height, a[1] + dz * t + dx * (d + .3)]; };
   return { W, H, L, corners, dir, at, mx: L / W, my: f.height / H };
 }
 // The wall as a grid of cells, each at its own depth. `uv` gives the texture position, `mat` the material's name.
