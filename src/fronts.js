@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './assets.js';
+import { markPane, pane } from './glass.js';
 import list from '../data/fronts.json';
 const near = (a, x, z) => Math.hypot(a[0] - x, a[1] - z) < .35;
 // Is this wall, from (ax, az) to (bx, bz), covered by a measured front?
@@ -32,15 +33,15 @@ function wall(F, rects, uv, mat, cuts = [], deep = false) { // cuts: heights whe
   }
   return Object.entries(out).map(([m, { P, N, U }]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return [m, g]; });
 }
-const mats = new Map(), paint = name => { // 'ashlar#d8d0c0' is a surface with a tint, '#2b5fa8' plain paint
-  if (!mats.has(name)) { const [s, c] = name.split('#'); mats.set(name, s ? surface(s, { vertexColors: false, tint: '#' + c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial(name === '#33424d' ? { color: '#46555f', roughness: .12, metalness: .75, side: THREE.DoubleSide } : { color: '#' + c, roughness: .6, side: THREE.DoubleSide })); } return mats.get(name); };
+const GLASS = '#33424d', SHOP = '#a9b7b4', mats = new Map([[GLASS, pane(false)], [SHOP, pane(true)]]), paint = name => { // 'ashlar#d8d0c0' is a surface with a tint, '#2b5fa8' plain paint
+  if (!mats.has(name)) { const [s, c] = name.split('#'); mats.set(name, s ? surface(s, { vertexColors: false, tint: '#' + c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: '#' + c, roughness: .6, side: THREE.DoubleSide })); } return mats.get(name); };
 function model(f, F) {
   const { mx, my } = F, M = f.model, parts = {}, add = (m, g) => (parts[m] ??= []).push(g.index ? g.toNonIndexed() : g);
   // a box between two photo points, from d0 to d1 metres in front of the wall
-  const box = (m, u0, v0, u1, v1, d0, d1) => { const s = (u0 + u1) / 2, [, dx, dz] = F.dir(s), g = new THREE.BoxGeometry((u1 - u0) * mx, (v1 - v0) * my, d1 - d0), p = F.at(s, (v0 + v1) / 2, (d0 + d1) / 2); g.rotateY(Math.atan2(-dz, dx)); g.translate(...p); add(m, g); };
-  const X = m => m / mx, Y = m => m / my, glass = '#33424d', rects = [];
+  const box = (m, u0, v0, u1, v1, d0, d1) => { const s = (u0 + u1) / 2, [, dx, dz] = F.dir(s), g = new THREE.BoxGeometry((u1 - u0) * mx, (v1 - v0) * my, d1 - d0), p = F.at(s, (v0 + v1) / 2, (d0 + d1) / 2); g.rotateY(Math.atan2(-dz, dx)); g.translate(...p); add(m, m === GLASS || m === SHOP ? markPane(g, (u1 - u0) * mx, (v1 - v0) * my, p[0], p[2], p[1]) : g); };
+  const X = m => m / mx, Y = m => m / my, glass = GLASS, rects = [];
   const surround = (c, x0, y0, x1, y1, sill) => { const a = X(.16), b = Y(.18); box(c, x0 - a, y0 - b, x1 + a, y0, 0, .05); box(c, x0 - a, y0, x0, y1, 0, .05); box(c, x1, y0, x1 + a, y1, 0, .05); if (sill) box(c, x0 - a * 1.4, y1, x1 + a * 1.4, y1 + Y(.13), 0, .12); };
-  const sash = (c, x0, y0, x1, y1, leaves, bars, d) => { const a = X(.07), b = Y(.07); box(glass, x0, y0, x1, y1, d, d + .02); for (const [p, q] of [[x0, x0 + a], [x1 - a, x1]]) box(c, p, y0, q, y1, d, d + .07); for (const [p, q] of [[y0, y0 + b], [y1 - b, y1]]) box(c, x0, p, x1, q, d, d + .07); for (let i = 1; i < leaves; i++) { const x = x0 + (x1 - x0) * i / leaves; box(c, x - a * .7, y0, x + a * .7, y1, d, d + .08); } for (let i = 1; i <= bars; i++) { const y = y0 + (y1 - y0) * i / (bars + 1); box(c, x0, y - b * .25, x1, y + b * .25, d, d + .05); } };
+  const sash = (c, x0, y0, x1, y1, leaves, bars, d, pane = glass) => { const a = X(.07), b = Y(.07); box(pane, x0, y0, x1, y1, d, d + .02); for (const [p, q] of [[x0, x0 + a], [x1 - a, x1]]) box(c, p, y0, q, y1, d, d + .07); for (const [p, q] of [[y0, y0 + b], [y1 - b, y1]]) box(c, x0, p, x1, q, d, d + .07); for (let i = 1; i < leaves; i++) { const x = x0 + (x1 - x0) * i / leaves; box(c, x - a * .7, y0, x + a * .7, y1, d, d + .08); } for (let i = 1; i <= bars; i++) { const y = y0 + (y1 - y0) * i / (bars + 1); box(c, x0, y - b * .25, x1, y + b * .25, d, d + .05); } };
   for (const [kind, x0, y0, x1, y1, c, o = {}] of M.items) {
     if (kind === 'win') { rects.push([x0, y0, x1, y1, -.22]); if (o.frame) surround(o.frame, x0, y0, x1, y1, o.sill); sash(c, x0, y0, x1, y1, o.leaves ?? 2, o.bars ?? 2, -.2); if (o.shut) box('#e4dcc4', x0, y0, x1, y0 + (y1 - y0) * o.shut, -.14, -.1); }
     if (kind === 'door') { rects.push([x0, y0, x1, y1, -.25]); if (o.frame) surround(o.frame, x0, y0, x1, y1); /* pale doors on the upper floors are French windows */ if (o.glazed !== false && !o.planks && (f.size[1] - y1) * my + (f.lift || 0) > 1.4 && /^#[c-f].[c-f].[c-f]/i.test(c)) { sash(c, x0, y0, x1, y1, Math.min(2, o.leaves ?? 2), 2, -.22); box(c, x0, y1 - (y1 - y0) * .22, x1, y1, -.22, -.17); continue; } box(c, x0, y0, x1, y1, -.24, -.2); const n = o.leaves ?? 2, a = X(.1), b = Y(.12), W = (x1 - x0) / n; for (let i = 0; i < n; i++) { const l = x0 + W * i; if (o.planks) { box(o.dark ?? '#26352f', l - X(.012), y0, l + X(.012), y1, -.2, -.195); continue; } for (const [p, q] of [[.06, .3], [.34, .92]]) box(q > .5 && o.glazed ? glass : o.dark ?? c, l + a, y1 - (y1 - y0) * q, l + W - a, y1 - (y1 - y0) * p - b * .3, -.2, -.175); } }
@@ -51,7 +52,7 @@ function model(f, F) {
     if (kind === 'railing') { const e = o.depth ?? .04, n = Math.round((x1 - x0) * mx / .12); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.02)) * i / n; box(c, u, y0, u + X(.02), y1, e, e + .02); } for (const v of [y0, y1 - Y(.04)]) box(c, x0, v, x1, v + Y(.04), e - .01, e + .03); }
     if (kind === 'rail') for (let i = 0; i < 4; i++) box(c, x0, y0 + (y1 - y0) * i / 3, x1, y0 + (y1 - y0) * i / 3 + Y(.035), -.06, -.03);
     if (kind === 'grille') { rects.push([x0, y0, x1, y1, -.2]); box(glass, x0, y0, x1, y1, -.2, -.18); const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.03)) * i / n; box(c, u, y0, u + X(.03), y1, -.08, -.05); } for (const v of [y0, (y0 + y1) / 2, y1 - Y(.05)]) box(c, x0, v, x1, v + Y(.05), -.08, -.04); }
-    if (kind === 'shop') { rects.push([x0, y0, x1, y1, -.15]); box('#a9b7b4', x0, y0, x1, y1, -.15, -.13); sash(c, x0, y0, x1, y1, o.leaves ?? 1, 0, -.12); }
+    if (kind === 'shop') { rects.push([x0, y0, x1, y1, -.15]); sash(c, x0, y0, x1, y1, o.leaves ?? 1, 0, -.14, SHOP); }
     if (kind === 'arch') { // a wide opening under a segmental arch of granite, with moulded jambs
       rects.push([x0, y0, x1, y1, -.3]); const [, dx, dz] = F.dir((x0 + x1) / 2), W = (x1 - x0) * mx, H = (y1 - y0) * my, rise = W * (o.rise ?? .3), R = (W * W / 4 + rise * rise) / (2 * rise), A = Math.asin(W / 2 / R), P = F.at((x0 + x1) / 2, y1, -.26), S = new THREE.Shape([[-W / 2, H], [-W / 2, H - rise]].map(q => new THREE.Vector2(...q)));
       for (let i = 1; i <= 12; i++) { const a = -A + 2 * A * i / 12; S.lineTo(R * Math.sin(a), H - R + R * Math.cos(a)); } S.lineTo(W / 2, H); const put = (m, g) => { g.rotateY(Math.atan2(-dz, dx)); g.translate(...P); add(m, g); }; put(o.stone, new THREE.ExtrudeGeometry(S, { depth: .26, bevelEnabled: false }));

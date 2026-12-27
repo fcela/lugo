@@ -13,6 +13,7 @@ export async function loadSurfaces() {
   await Promise.all(Object.entries(SURF).flatMap(([k, [a, b, s]]) => { gain[k] = new THREE.Color(...a.map((v, i) => lin(b[i]) / lin(v))); size[k] = s; mean[k] = lin(a[1]).toFixed(4); return ['c', 'n'].map(async t => { const x = await TL.loadAsync(`${base}tex/${k}_${t}.webp`); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 8; if (t === 'c') x.colorSpace = THREE.SRGBColorSpace; (tex[k] ||= {})[t] = x; }); }));
 }
 // unit: how many metres one UV unit spans in the geometry that uses the material.
+const WEATHER = { plain: .8, plaster: .85, ashlar: 1, rubble: .7 }; // how strongly walls of each surface show rain streaks and stains
 const GREY = { ashlar: .6, rubble: .5, plaster: .45, pave: .45 };
 export function surface(name, { unit = 1, tint, bump = 1, ...o } = {}) {
   const r = unit / size[name], rep = t => { const c = t.clone(); c.repeat.set(r, r); return c; }, n = rep(tex[name].n);
@@ -20,10 +21,13 @@ export function surface(name, { unit = 1, tint, bump = 1, ...o } = {}) {
   m.onBeforeCompile = s => {
     s.uniforms.uArt = art;
     const bias = { asphalt: 5.5, grass: 5.2, gravel: 5.2, plaster: 5.0, plain: 4.5, slate: 4.5, clay: 4.4, ashlar: 4.2, rubble: 4.6, wall: 4.6, pave: 4.2, brick: 4.2, bark: 4.8 }[name] || 4.5;
-    s.fragmentShader = `#define MEAN ${mean[name]}\n#ifdef USE_COLOR\n#define TINT (vColor.rgb / max(.05, dot(vColor.rgb, vec3(.3, .6, .1))))\n#else\n#define TINT vec3(1.)\n#endif\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    const worn = WEATHER[name] || 0;
+    s.fragmentShader = (worn ? 'float wh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(wh(i), wh(i + vec2(1., 0.)), f.x), mix(wh(i + vec2(0., 1.)), wh(i + 1.), f.x), f.y); }\n' : '') + `#define MEAN ${mean[name]}\n#ifdef USE_COLOR\n#define TINT (vColor.rgb / max(.05, dot(vColor.rgb, vec3(.3, .6, .1))))\n#else\n#define TINT vec3(1.)\n#endif\n` + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       { float a = texture2D(map, vMapUv * .137 + .31).g, b = texture2D(map, vMapUv * .041).g;
         if (uArt > 0.001) { vec3 sharpT = texture2D(map, vMapUv).rgb; vec3 softT = texture2D(map, vMapUv, ${bias.toFixed(1)}).rgb; diffuseColor.rgb *= clamp(mix(vec3(1.), (softT + .04) / (sharpT + .04), uArt * .84), .45, 2.2); }
-        diffuseColor.rgb *= clamp(.72 + .55 * (a + b) / (2. * MEAN) * .5, .75, 1.25); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .6, .1)) * vec3(1.04, 1., .93) * TINT, ${(GREY[name] || 0).toFixed(2)}); }`)
+        diffuseColor.rgb *= clamp(.72 + .55 * (a + b) / (2. * MEAN) * .5, .75, 1.25); diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.3, .6, .1)) * vec3(1.04, 1., .93) * TINT, ${(GREY[name] || 0).toFixed(2)});
+        ${worn ? `{ vec2 M = vMapUv * ${size[name].toFixed(2)}; float up = abs(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))) .x * viewMatrix[1].x + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))).y * viewMatrix[1].y + normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))).z * viewMatrix[1].z), side = (1. - smoothstep(.3, .6, up)) * ${worn.toFixed(2)} * (1. - uArt * .8);
+          float streak = wn(vec2(M.x * 2.3, M.y * .16)) * .6 + wn(vec2(M.x * 6.1 + 9., M.y * .3)) * .4, broad = wn(M * .19 + 3.), warm = wn(M * .33 + 17.); diffuseColor.rgb *= mix(1., .66, smoothstep(.5, .86, streak * (.6 + .7 * broad)) * side); diffuseColor.rgb *= mix(vec3(1.), vec3(1.05, .97, .84), smoothstep(.5, .85, warm) * .6 * side); diffuseColor.rgb *= 1. + (broad - .5) * .2 * side; }` : ''} }`)
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace(/vec3 mapN = texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0;/, 'vec3 mapN; mapN.xy = texture2D(normalMap, vNormalMapUv).xy * 2. - 1.; mapN.z = sqrt(max(.04, 1. - dot(mapN.xy, mapN.xy)));'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * texture2D(roughnessMap, vRoughnessMapUv).b;');
   }; m.customProgramCacheKey = () => 'surface' + name; return m;

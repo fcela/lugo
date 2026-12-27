@@ -22,6 +22,7 @@ import { aguirre, inStreet, STEP, AXIS } from './aguirre.js';
 import { square } from './square.js';
 import { fronts, photographed } from './fronts.js';
 import { evergreens } from './evergreens.js';
+import { windowLight } from './glass.js';
 import { wallTop } from './walltop.js';
 import { carPark, pit, PIT_GLSL } from './carpark.js';
 import { granite, TILE } from './granite.js';
@@ -431,7 +432,7 @@ export async function buildCity(scene, w, d, step) {
   await step('Stone and glass'); const mats = makeMaterials(); mats.granite = granite(); mats.blocks = granite({}, true); const bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); wallTop(scene, w, d); const frontStyle = fronts(scene, w), openRamp = carPark(scene, w);
-  await step('Trees'); const treeStyle = trees(scene, w, d, cover), greenStyle = evergreens(scene, w, d), setArt = on => { treeStyle(on); greenStyle(on); frontStyle(on); }; const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
+  await step('Trees'); const treeStyle = trees(scene, w, d, cover), greenStyle = evergreens(scene, w, d), setArt = on => { treeStyle(on); greenStyle(on); frontStyle(on); }; const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); windowLight.value = v; }; stats.named = label.shops; stats.plates = label.plates;
   openRamp(); const cd = pixels(cover);
   return { cover, mats, stats, lod, fc, setArt, draft, setDraft: on => setDraft(on, scene, bt, w), isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }
