@@ -484,3 +484,9 @@
 2624 pG @20.8 ^sw ss www www www www
 2627 gG @20.1 ss bbb bbb bbb bbb
 2679 sG @18.8 ^sw ss ww ww ww
+2693 nG @17.5 ss www www www www
+2709 gG @15.4 ds bb bb ww
+2805 gG @14.6 ^sw ds bbb bbb www
+3090 bG @7.0 s . .
+7908 bG @17.2 ds bbb bbb bbb
+7909 RG @13 . . .
