@@ -407,3 +407,10 @@
 6643 P w @12.6
 6644 P w @7.4
 6649 PP ww www @7.6
+# Pazo de San Marcos (front from photographs; the wings on the garden follow it) and the old prison
+7673 w @7.8 a a
+7674 w @10.9 a a a
+6496 w @10.6 a a a
+7671 w @7.8 a a
+7672 w @7.8 a a
+7771 w @7.8 l l
