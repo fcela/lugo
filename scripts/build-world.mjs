@@ -340,6 +340,8 @@ for (const s of [2, 3.7, 5.4, 14.2, 22.2, 23.9, 25.8]) world.evergreens.push([r1
     if (b.r.length > 1 || 2 * Math.abs(area(r)) / P > 1.8 || held < .33 * P) delete b.up; else kept++; }
   console.log('overhangs above the street', kept);
   const porch = world.buildings.find(b => Math.hypot(b.r[0][0] + 229.4, b.r[0][1] - 121.3) < .2); if (!porch) throw new Error('house on columns not found'); porch.up = 2.75; porch.h = 6.2;
+  for (const [x, z] of [[-311.1, 99.9], [-313.6, 103.3]]) { const b = world.buildings.find(b => b.r[0][0] === x && b.r[0][1] === z); if (!b) throw new Error('old house on the Ronda not found'); b.own = 1; } // one gabled house, modelled in landmarks.js
+  { const q = world.furniture.walls.find(w => w[1][0] === -322.6 && w[1][1] === 84.8); if (!q) throw new Error('plot wall on the Ronda not found'); q[0] = 1.95; }
   const front = world.buildings.find(b => b.r[0][0] === -233.4 && b.r[0][1] === 125.1 && b.r[0].length === 20), tall = world.buildings.find(b => b.r[0][0] === -232.6 && b.r[0][1] === 128.6 && b.r[0].length === 22); if (!front || !tall) throw new Error('house no. 15 not found'); // the map lets the tall house behind reach through no. 15 in a slot 1 m wide
   for (const b of [front, tall]) { const i = b.r[0].findIndex((v, k) => k % 2 === 0 && v === (b === front ? -230.4 : -231.4) && b.r[0][k + 1] === (b === front ? 124.2 : 124.7)); if (i < 0) throw new Error('slot not found'); b.r[0].splice(i, 4); delete b.roof; } } // inside the Porta Miñá, from street photographs
   console.log('wall-landmark own flags set', wOwn); }

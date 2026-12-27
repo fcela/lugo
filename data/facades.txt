@@ -515,3 +515,6 @@
 901 wG @12.8 ^sw d w w w
 637 wG @9.8 ^s w w w
 638 wG @9.8 ^s w w w
+3466 sG @12.3 ^ne d w w w
+3471 wG @5 w
+3472 nG @11.0 ^ne d w w
