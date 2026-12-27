@@ -79,8 +79,8 @@ function terrain(scene, w, d) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tS,nS,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
       vec3 ts(sampler2D t, vec2 u, float b){ return uArt > 0.001 ? mix(texture2D(t, u).rgb, texture2D(t, u, b).rgb, uArt * .9) : texture2D(t, u).rgb; }
       float cellRnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      // Granite slabs half a metre deep and about a metre long, laid in rows with staggered joints, as in the streets of the old town.
-      vec3 slabs(vec2 p, vec3 grain, out vec2 slope){ float row = floor(p.y / .5), len = .8 + .35 * cellRnd(vec2(row, 3.)), x = p.x / len + cellRnd(vec2(row, 9.)); vec2 id = vec2(floor(x), row), q = vec2(fract(x) * len, fract(p.y / .5) * .5), d = min(q, vec2(len, .5) - q); vec2 fw = fwidth(p); float px = max(fw.x, fw.y), wide = .007 + px * .5, j = (1. - smoothstep(wide * .5, wide * 1.5, min(d.x, d.y))) * min(1., .009 / wide);
+      // Granite slabs (size: depth, least length, variation in length), half a metre by about a metre in most streets, laid in rows with staggered joints, as in the streets of the old town.
+      vec3 slabs(vec2 p, vec3 grain, vec3 size, out vec2 slope){ float row = floor(p.y / size.x), len = size.y + size.z * cellRnd(vec2(row, 3.)), x = p.x / len + cellRnd(vec2(row, 9.)); vec2 id = vec2(floor(x), row), q = vec2(fract(x) * len, fract(p.y / size.x) * size.x), d = min(q, vec2(len, size.x) - q); vec2 fw = fwidth(p); float px = max(fw.x, fw.y), wide = .007 + px * .5, j = (1. - smoothstep(wide * .5, wide * 1.5, min(d.x, d.y))) * min(1., .009 / wide);
         slope = (texture2D(nD, p / 1.1).xy * 2. - 1.) * .16; float tone = cellRnd(id), stain = texture2D(tD, p / 9.).g; return vec3(.29, .287, .278) * (.84 + .26 * tone) * mix(1., dot(grain, vec3(.333)), .35 * (1. - uArt * .75)) * (.88 + .3 * stain) * (1. - mix(.62, .26, uArt) * j); }`)
       .replace('#include <map_fragment>', `
         vec3 m = texture2D(cover, (vW - vec2(${B.x0}.,${B.z0}.)) / ${B.size}.).rgb; float e = clamp(fwidth(vW.x)+fwidth(vW.y), .06, .5);
@@ -93,7 +93,9 @@ function terrain(scene, w, d) {
           vec3 o = texture2D(tO, (vW - vec2(${D.x0}., ${D.z0}.)) / vec2(${(D.nx - 1) * D.step}., ${(D.nz - 1) * D.step}.)).rgb; float oL = dot(o, vec3(.3, .59, .11)), field = smoothstep(.0, .035, o.g - o.r) , none = 1. - smoothstep(.15, .5, max(m.r, max(m.g, m.b)));
           o = max(vec3(0.), mix(vec3(oL), o, 1.3)) * vec3(.60, .55, .44); float fine = mix(ts(tD, uD, 5.2).g / ${mean.gravel}, ts(tG, uG, 5.4).g / ${mean.grass}, field); vec3 land = o * mix(1., fine, .7) / macro;
           col = mix(col, land, none * (1. - uArt)); gN = mix(gN, texture2D(nG, uG).rgb, none * field); col = mix(col, land * vec3(.95, 1.05, .8), kG * field * .45 * (1. - uArt)); }
-        vec2 sl; vec3 stone = slabs(vW, ts(tA, vW / 1.3, 5.5) / ${mean.asphalt}, sl);
+        // Praza Maior: long slabs in rows 40 cm wide, parallel to the front of the town hall, measured on street photographs.
+        vec2 maior = vec2(dot(vW, vec2(.3283, .9446)), dot(vW, vec2(-.9446, .3283))); bool square = maior.x > 146. && maior.x < 226. && maior.y > -118. && maior.y < 38.;
+        vec2 sl; vec3 stone = slabs(square ? maior : vW, ts(tA, vW / 1.3, 5.5) / ${mean.asphalt}, square ? vec3(.4, 1.3, .9) : vec3(.5, .8, .35), sl); if (square) stone *= vec3(1.1, 1.06, 1.);
         { // Small setts. In the photorealistic style they are the photographed ones, and Praza de Pío XII has its diagonal strips of granite slabs.
           vec3 sett = ts(tP, uP, 4.4) * gP * vec3(.80, .82, .85); const vec2 along = vec2(.7314, .6820), across = vec2(-.6820, .7314); vec2 q = vec2(dot(vW, along), dot(vW, across)), n2 = sl;
           if (uArt < .5) { float swap = smoothstep(.47, .53, texture2D(tD, vW / 19.).g / ${mean.gravel} * .5); vec2 a = q / vec2(2.6, 1.24), b = vec2(-q.x, q.y) / vec2(2.6, 1.24) + vec2(.37, .5);
@@ -110,7 +112,16 @@ function terrain(scene, w, d) {
       .replace('#include <normal_fragment_maps>', 'vec3 wn = inverseTransformDirection(normal, viewMatrix); vec2 nt = gN.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(normalize(wn + vec3(nt.x, 0., nt.y) * 1.1), 0.)).xyz);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(gN.b * 1.1, .55, 1.), mix(.62, .04, gRain), wet);');
   };
-  const mesh = new THREE.Mesh(g, mat); mesh.name = 'ground'; mesh.receiveShadow = true; scene.add(mesh); return cover.image;
+  const mesh = new THREE.Mesh(g, mat); mesh.name = 'ground'; mesh.receiveShadow = true; scene.add(mesh); chessboard(scene, w); return cover.image;
+}
+// The giant chessboard on the earth of Praza Maior: place, size and angle from OpenStreetMap and the PNOA aerial photo, colours from street photographs.
+function chessboard(scene, w) {
+  const S = 3.5, n = 8, px = 64, c = document.createElement('canvas'); c.width = c.height = 576; const x = c.getContext('2d'), rnd = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+  x.fillStyle = '#4b5158'; x.fillRect(0, 0, 576, 576); for (let i = 0; i < n * n; i++) { const a = i % n, b = i / n | 0, v = rnd(i + 1) * 16 - 8; x.fillStyle = (a + b) % 2 ? `rgb(${76 + v},${82 + v},${90 + v})` : `rgb(${222 + v},${221 + v},${214 + v})`; x.fillRect(32 + a * px, 32 + b * px, px - 1, px - 1); }
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(206,196,176,${.05 + .16 * rnd(i + 70)})`; x.beginPath(); x.arc(rnd(i + 300) * 576, rnd(i + 1300) * 576, 2 + rnd(i + 2300) ** 3 * 26, 0, 7); x.fill(); }
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const g = new THREE.PlaneGeometry(S, S, 7, 7); g.rotateX(-Math.PI / 2); g.rotateY(.349); g.translate(103.65, 0, 152.2); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, w.ground(p.getX(i), p.getZ(i)) + .02); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.name = 'chessboard'; m.receiveShadow = true; scene.add(m);
 }
 
 // data/facades.txt describes real buildings: wall letter, then one string of openings per floor, ground floor first (see README).

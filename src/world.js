@@ -103,5 +103,6 @@ export function coverMap(d) {
   for (const r of d.roads) if (!isCar(r.k) && r.k !== 'service' && !(r.e && !soft(r))) stroke(r, r.w, soft(r) ? '#000' : sett(r) ? '#0ff' : '#0f0');
   for (const r of d.roads) if (r.h) sides(r, r.h, top(r)); else if (r.k === 'service') stroke(r, r.w, top(r));
   for (const m of mouths(d)) { c.save(); c.beginPath(); c.arc((m.x - B.x0) * HALF, (m.z - B.z0) * HALF, m.r * HALF, 0, 7); c.clip(); c.lineCap = 'butt'; for (const r of m.walk) sides(r, r.e || [r.w / 2, r.w / 2], sett(r) ? '#0ff' : '#0f0'); c.restore(); }
+  for (const a of d.areas) if (a.top) poly(a.p, '#0f0'); // paving that the paths marked across it do not interrupt
   return c.canvas;
 }
