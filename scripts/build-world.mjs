@@ -300,7 +300,7 @@ for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings)
 { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - 28.8, b.r[0][1] + 246.4) < .2), p = []; if (!b) throw new Error('Pazo de San Marcos not found'); for (let i = 0; i < b.r[0].length; i += 2) if (Math.hypot(b.r[0][i] - 55.8, b.r[0][i + 1] + 198.8) > .3 && Math.hypot(b.r[0][i] - 47, b.r[0][i + 1] + 213.3) > .3) p.push([b.r[0][i], b.r[0][i + 1]]); b.r = [flat(p)]; const roof = skeleton(p, 22); if (roof) b.roof = roof; else delete b.roof;
   const c = world.buildings.find(b => Math.hypot(b.r[0][0] - 203.1, b.r[0][1] - 332.2) < .2), e = world.buildings.find(b => Math.hypot(b.r[0][0] - 204.7, b.r[0][1] - 323.4) < .2); if (!c || !e) throw new Error('old prison not found'); c.own = e.own = 1; }
 // Overhangs the map does not mark, measured on photographs: first corner, height at which they begin.
-for (const [x, z, up] of [[72, 323.1, 6.9], [424.2, 197.3, 5.6]]) { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('overhang not found'); b.up = up; }
+for (const [x, z, up] of [[72, 323.1, 6.9], [424.2, 197.3, 5.6], [-286.3, -124.6, 4.3], [-253.8, -138.3, 4.4], [-236.9, -144.6, 6.5], [-240.8, -130.8, 4.5]]) { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('overhang not found'); b.up = up; }
 // The old stone house on the Ronda stands forward of its neighbours over its whole width, measured on photographs; the map has only the balcony there.
 { const b = world.buildings.find(b => Math.hypot(b.r[0][0] + 51.9, b.r[0][1] - 345.3) < .2); if (!b) throw new Error('stone house on the Ronda not found'); b.r[0].splice(2, 12, -50.6, 332.6, -50.4, 331.3, -42.5, 330.6); }
 // Two houses on the Ronda da Muralla that the map lacks: a blue-white one at the corner and the roofless ruin beside it, from the PNOA aerial photo and street photographs. They go at the end of the list.
@@ -323,6 +323,7 @@ for (const [h, ...p] of [[4.5, 402.5, 333, 399, 333.7], [4.3, 399, 333.7, 395.4,
 // Walled garden on the Ronda da Muralla before the bend, from street photographs: the wall (its street side is in data/fronts.json), a willow and shrubs along the railings.
 // Stone wall round the bus yard on Rúa Cidade de Vigo, from photographs and the aerial photo
 world.areas.push({ k: 'yard', p: [290, 300, 343, 277.5, 359.5, 301, 360.6, 318, 359.5, 334, 358, 341.5, 314, 356, 303, 352.4, 297.5, 343.5, 291, 330, 289, 312] });
+world.furniture.walls.push([2.2, [-301.7, -115.4, -290.6, -120.1]]); // garden wall on Rúa Montevideo
 world.furniture.walls.push([3.5, [291.5, 299.6, 343.2, 276.9], 1], [2.6, [343.2, 276.9, 359.4, 301]]);
 { const at = (s, d) => [r1(316.7 + .56 * s + .829 * d), r1(-116.3 + .829 * s - .56 * d)]; world.furniture.walls.push([1.5, [...at(.2, .35), ...at(28, .35)]]); world.trees.push([...at(13.5, 4.5), 0]); }
 // On the glazed block of the Ronda da Muralla the map marks the gallery as a block of its own down to the ground; it starts 4.5 m up, so data/fronts.json models it and the block moves inside the house.
@@ -368,6 +369,8 @@ for (const s of [2, 3.7, 5.4, 14.2, 22.2, 23.9, 25.8]) world.evergreens.push([r1
   for (const b of world.buildings) { if (!b.up) continue; const r = ring(b.r[0]); let P = 0, held = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L; P += L; for (const t of [.1, .3, .5, .7, .9]) if (solid([p[0] + (q[0] - p[0]) * t + nx * .4, p[1] + (q[1] - p[1]) * t + nz * .4])) held += L / 5; });
     if (b.r.length > 1 || 2 * Math.abs(area(r)) / P > 1.8 || held < .33 * P) delete b.up; else kept++; }
   console.log('overhangs above the street', kept);
+  // On Rúa Montevideo these two turn the corner, so the rule above leaves them out; street photographs show shops set back beneath them.
+  for (const [x, z, up] of [[-230.8, -149.4, 4.2], [-226, -136.2, 4]]) { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2 && b.h < 17); if (!b) throw new Error('overhang on Rúa Montevideo not found'); b.up = up; }
   const porch = world.buildings.find(b => Math.hypot(b.r[0][0] + 229.4, b.r[0][1] - 121.3) < .2); if (!porch) throw new Error('house on columns not found'); porch.up = 2.75; porch.h = 6.2;
   for (const [x, z] of [[-311.1, 99.9], [-313.6, 103.3]]) { const b = world.buildings.find(b => b.r[0][0] === x && b.r[0][1] === z); if (!b) throw new Error('old house on the Ronda not found'); b.own = 1; } // one gabled house, modelled in landmarks.js
   // Rúa do Carme: one surface of granite slabs from the Ronda past the chapel, the exhibition hall behind its fence, and ivy on the chapel's corner. From street photographs and the PNOA aerial photo.
