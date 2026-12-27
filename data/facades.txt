@@ -267,7 +267,7 @@
 4355 nG @22 sss WWGG WWGG
 4357 yG ss Gm Gm bG
 4358 nG ss MG MG MG
-4365 nG ss mm mm mm
+4365 sG @24.9 ^nesw ss ww
 4427 rG ds bb bb bb
 4433 sG ss WWWG WWWG
 4450 sG ss GG GG GG
@@ -304,9 +304,9 @@
 4761 WD ss W W W
 4767 wG ll WW WW
 4771 gG ss GGG GGG GGG
-4772 wG ss WGW WGW WGW
+4772 wG @24.5 ^w ss ww
 4775 nG ss MWW MWW MWW
-4776 wG ss GG GG GG
+4776 wG @24.7 ^w ss ww
 4781 yG dd WWW WWW WWW
 4808 wG ss ww ww
 4812 rG ss ww ww
@@ -531,3 +531,6 @@
 2496 rG @14.6 ^s ss ww
 2497 nG @17.2 ^s ss ww
 2506 wG @17.1 ^s ss ww
+4408 sG @27.8 ^nesw ss ww
+4782 sG @24.9 ^nesw ss ww
+4374 wG @30.8 ^nesw ww ww

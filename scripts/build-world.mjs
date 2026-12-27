@@ -312,6 +312,8 @@ world.buildings.push({ h: 16.9, k: 'h', r: [[286.3, -151.2, 299.6, -163.6, 305.6
 // Garden beside San Roque: evergreens at the places measured from street photographs (see src/evergreens.js). They stand in for the mapped trees at the same places.
 { world.evergreens = [[427, 167, 0, 12.3, 2.5], [433.9, 181.5, 0, 13.3, 2.7], [440.2, 186.7, 0, 12.8, 2.4], [417, 152.5, 1, 2.6, 1.7], [421.5, 157.5, 1, 2.9, 2.3], [424.3, 161, 1, 2.8, 2.2], [438.3, 193.8, 1, 2.6, 1.6], [449.6, 217.5, 1, 3, 2], [451.6, 221.5, 1, 2.4, 1.6], [456.6, 212.4, 2, 9.5, 2.6], [457.8, 226.3, 2, 8.2, 2.6]];
   const gone = [[426.2, 163.6], [433.9, 179.1], [440.2, 186.7], [454.8, 214.2], [457.8, 226.3], [446.6, 195.1]], n = world.trees.length; world.trees = world.trees.filter(t => !gone.some(g => Math.hypot(t[0] - g[0], t[1] - g[1]) < .2)); if (n - world.trees.length !== gone.length) throw new Error('garden trees not found');
+  // The tall conifer at the north end of Rúa Dinán.
+  { const i = world.trees.findIndex(t => Math.hypot(t[0] - 375.8, t[1] - 364.1) < .2); if (i < 0) throw new Error('conifer in Rúa Dinán not found'); world.trees.splice(i, 1); world.evergreens.push([375.8, 364.1, 0, 14, 3.1]); }
   world.trees.push([442.7, 200.5, 4], [453.5, 224.2, 4]);
   // Rúa do Moucho: a dry-stone wall closes the north side of its first stretch, two more stand in front of roofless plots, and no tree stands in the lane.
   world.furniture.walls.push([3.7, [-222.3, 146.3, -204.1, 170.2]], [4.8, [-187.8, 184.9, -181.9, 192.1, -185.4, 195.5, -180.8, 200.8]], [5.8, [-190.4, 172.8, -192.5, 174.3, -197.6, 178.5, -192.8, 182.9]]); world.trees = world.trees.filter(t => Math.hypot(t[0] + 185.6, t[1] - 193.4) > .2);
