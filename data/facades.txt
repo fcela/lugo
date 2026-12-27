@@ -38,7 +38,7 @@
 166 wG @14.5 ^e ddd www ggg ggg
 176 GG s ww ww gg
 236 nG ss mm mm mm GG
-431 oG ds bb bb
+431 cG @12.4 ^s . . .
 437 GG dd bb bb
 444 GG ss bb bb bb
 498 GG dsd bbb bbb
@@ -600,3 +600,8 @@
 146 cG @12.7 ^e . . . .
 155 wG @6.2 ^w . .
 3414 cG @17.2 ^s s w w w
+456 pG @13.1 ^s w w w
+473 pG @13.4 ^s w w w
+1650 pG @14.0 ^s ww ww ww ww
+1658 pG @13.3 ^s ww ww ww ww
+1709 cG @7.3 ^s . .

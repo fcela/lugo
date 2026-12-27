@@ -89,19 +89,19 @@ const tops = base.map((_, i) => { let s = 0, w = 0; for (let k = -16; k <= 16; k
   const T = along.pop(), M = fs.readFileSync(new URL('../data/wall.txt', import.meta.url), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => { const [x, z, h] = l.split(' ').map(Number); let i = 0; loopDense.forEach((p, k) => { if (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(loopDense[i][0] - x, loopDense[i][1] - z)) i = k; }); return [along[i], h - tops[i]]; }).sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < N; i++) { let k = M.findIndex(m => m[0] > along[i]); if (k < 0) k = 0; const b = M[k], a = M[(k + M.length - 1) % M.length], L = (b[0] - a[0] + T) % T || T, t = ((along[i] - a[0] + T) % T) / L; tops[i] += a[1] + (b[1] - a[1]) * t; } }
 const inWall = p => inside(p, wOuter) && !inside(p, wInner);
-// Opening width and height in metres are visual estimates; positions and directions come from the map.
-const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 4.7] };
+// Opening width and height in metres (and the rise of a flat arch) are visual estimates; positions and directions come from the map.
+const SIZE = { 'Porta da Estación': [11, 7.6, 2.6], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 4.7] };
 const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
   const p = e.geometry ? centroid(open(line(e.geometry))) : pt(e);
   let best, bd = 1e9;
   for (const w of osm) if (w.type === 'way' && w.tags?.tunnel === 'building_passage') { const g = line(w.geometry), d = Math.min(...g.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))); if (d < bd) { bd = d; best = g; } }
   let vx = best.at(-1)[0] - best[0][0], vz = best.at(-1)[1] - best[0][1]; const l = Math.hypot(vx, vz); vx /= l; vz /= l;
   const m = [(best[0][0] + best.at(-1)[0]) / 2, (best[0][1] + best.at(-1)[1]) / 2];
-  const [w, h] = SIZE[e.tags.name], pedro = e.tags.name === 'Porta de San Pedro'; let a = 0, b = 0; // extent of wall along the passage
+  const [w, h, rise] = SIZE[e.tags.name], pedro = e.tags.name === 'Porta de San Pedro'; let a = 0, b = 0; // extent of wall along the passage
   if (pedro) { vx = .85; vz = .5268; } const half = pedro || e.tags.name === 'Porta Miñá' ? w / 2 - .3 : w / 2 + 1; // its arch stands back between the towers
   for (let u = -half; u <= half; u += .5) for (let t = -14; t <= 14; t += .25) if (inWall([m[0] - vz * u + vx * t, m[1] + vx * u + vz * t])) { a = Math.min(a, t); b = Math.max(b, t); }
   a -= .35; b += .35;
-  return { name: e.tags.name, x: r1(m[0] + vx * (a + b) / 2), z: r1(m[1] + vz * (a + b) / 2), vx: +vx.toFixed(4), vz: +vz.toFixed(4), d: r1(b - a), w, h, date: e.tags.start_date };
+  return { name: e.tags.name, x: r1(m[0] + vx * (a + b) / 2), z: r1(m[1] + vz * (a + b) / 2), vx: +vx.toFixed(4), vz: +vz.toFixed(4), d: r1(b - a), w, h, rise, date: e.tags.start_date };
 });
 const rect = (g, w, d) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [g.x - g.vz * w / 2 * s + g.vx * d / 2 * t, g.z + g.vx * w / 2 * s + g.vz * d / 2 * t]);
 const PIER = 1.4;
