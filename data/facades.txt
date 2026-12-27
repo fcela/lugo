@@ -413,3 +413,5 @@
 6496 w @10.6 a a a
 7671 w @7.8 a a
 7672 w @7.8 a a
+# Cuartel de San Fernando (from a photograph of the side on Rúa de San Fernando; the other sides repeat it)
+6663 ww l..l..l..l..l..l..d..l..l..l..l..l..l.. w..w..w..w..w..w..w..w..w..w..w..w..w..

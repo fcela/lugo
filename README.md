@@ -35,11 +35,11 @@ The bike carries 2 crates and the hand truck 5. `C` changes vehicle, `F` loads a
 ## Describing a facade
 `59 cG drs ww ww` means: building 59 (its position in the `buildings` list of `public/world.json`), cream wall over a granite ground floor, then the openings of each floor from left to right, ground floor first. The last floor given is the top one, and the one before it repeats if the building is taller. `@18.5` sets the height in metres. `^ne` means that only the sides facing north and east have openings; the other free sides are blank walls.
 Walls: `G` granite, `R` rubble, `w` white, `c` cream, `y` yellow, `o` ochre, `r` red, `p` pink, `g` green, `e` dark green, `b` blue, `s` grey, `k` brown, `n` sand, `B` brick, `T` pale brick, `W` tiles, `S` slate, `D` dark tiles, `P` thin slate courses, `m` mustard, `d` dark blue.
-Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `G` strip of glazing, `a` arched window, `W` window with shutter, `B` balcony door with shutter, `m` wide window, `M` wide balcony, `s` shop, `v` plain modern shop front, `d` door, `r` garage, `l` barred window, `A` arcade.
+Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `G` strip of glazing, `a` arched window, `W` window with shutter, `B` balcony door with shutter, `m` wide window, `M` wide balcony, `s` shop, `v` plain modern shop front, `d` door, `r` garage, `l` barred window, `A` arcade, `.` a gap of blank wall.
 
 ## What is real and what is estimated
 From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, pavements, parking, shop and street names, and mapped trees, benches, monuments and fountains.
-From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 406 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
+From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 407 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour.
 Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, people, traffic, most street lamps, bollards, plants, the look of the shop signs and street plates and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
 
 ## Deployment

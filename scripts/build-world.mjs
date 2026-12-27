@@ -131,18 +131,22 @@ const OWN = new Set([1313552868, 1065939267, 372599256, 1579874101, 309312730, 3
   const ps = [372599251, 372599250, 372599244].map(i => parts.find(p => p.id === i)); const u = pc.union(...ps.map(p => [p.o])); if (u.length !== 1) throw new Error('police station parts do not join'); ps[0].o = open(u[0][0]); OWN.add(ps[1].id).add(ps[2].id);
 }
 let roofs = 0;
-const tidy = r => { // drop duplicate and collinear vertices
+const thin = r => { // drop duplicate and collinear vertices
   let o = r.map(p => p.map(r1)), n;
   do { n = o.length; o = o.filter((p, i) => { if (o.length < 4) return true; const a = o[(i + o.length - 1) % o.length], b = o[(i + 1) % o.length]; if (Math.hypot(p[0] - a[0], p[1] - a[1]) < .3) return false; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return Math.abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l > .12 || i % 2; }); } while (o.length < n);
   return o;
 };
+// `thin` removes every point of a finely rounded corner. Where that costs more than 3 m², one point per .5 m is kept first.
+const tidy = r => { const t = thin(r); if (Math.abs(Math.abs(area(t)) - Math.abs(area(r))) < 3) return t; const o = []; for (const p of r) if (!o.length || Math.hypot(p[0] - o.at(-1)[0], p[1] - o.at(-1)[1]) >= .5) o.push(p); while (o.length > 3 && Math.hypot(o[0][0] - o.at(-1)[0], o[0][1] - o.at(-1)[1]) < .5) o.pop(); const u = thin(o); return Math.abs(Math.abs(area(u)) - Math.abs(area(r))) < Math.abs(Math.abs(area(t)) - Math.abs(area(r))) ? u : t; };
 const wind = (r, ccw) => (area(r) > 0) === ccw ? r : r.slice().reverse();
 const skeleton = (rs, max) => { // hipped roof: faces of the straight skeleton, third value is distance from the eave
   let s; try { s = SkeletonBuilder.buildFromPolygon(rs.map(r => [...r, r[0]])); } catch { return; }
   if (!s || !s.vertices.length) return; const t = Math.max(...s.vertices.map(v => v[2])); if (t > max || !(t > 0)) return;
   return { v: s.vertices.flatMap(v => v.map(r1)), p: s.polygons };
 };
-const emit = (b, r) => {
+const late = []; // buildings the plain thinning would lose altogether; they go to the end of the list so that the numbers in data/facades.txt stay valid
+const emit = (b, r, last) => {
+  if (!last && !r.some(q => { const t = thin(q); return t.length > 2 && Math.abs(area(t)) > 1; })) { if (Math.abs(area(r[0])) > 12) late.push([b, r]); return; }
   r = r.map((q, i) => wind(tidy(q), i === 0)).filter(q => q.length > 2 && Math.abs(area(q)) > 1); if (!r.length) return;
   const roof = b.k !== 'r' && b.k !== 'w' && b.h > 3.5 && b.h < 26 && b.id !== 8010910 && b.id !== 84660936 ? skeleton(r, b.k !== 'h' ? 14 : inside(r[0][0], wInner) ? 22 : 9) : null;
   if (roof) roofs++;
@@ -266,6 +270,7 @@ const passages = []; { const boxes = buildings.filter(b => b.k !== 'r').map(b =>
     let run = null; const end = () => { if (run && run.length > 1 && Math.hypot(run.at(-1)[0] - run[0][0], run.at(-1)[1] - run[0][1]) > 1) passages.push(flat(run.filter((p, i) => !i || Math.hypot(p[0] - run[i - 1][0], p[1] - run[i - 1][1]) > .3)).map(r1)); run = null; };
     for (let i = 1; i < g.length; i++) { const [a, b] = [g[i - 1], g[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / .25)); let last = null; for (let k = 0; k <= n; k++) { const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; if (covered(p)) { if (!run) run = [p]; last = p; if (k === n) run.push(p); } else { if (run && last) run.push(last); end(); last = null; } } } end(); } }
 console.log('passages', passages.length, JSON.stringify(passages));
+for (const [b, r] of late) emit(b, r, true);
 const world = { passages, calming, furniture: street, bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing' && t['crossing:markings'] !== 'no' && t.crossing !== 'unmarked'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, plates, plateNames, restaurants, props, finds };
 for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings) if (Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < 8) b.own = 1; // modelled in landmarks.js
 // Pazo de San Marcos: the arcade in front of the entrance is open, so its footprint is taken out; landmarks.js models it. The yard walls of the old prison are modelled there too.
@@ -293,6 +298,7 @@ for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings)
         const ex = bx - ax, ez = bz - az, fx = dx - cx, fz = dz - cz, D = ex * fz - ez * fx; if (!D) continue; const s = ((cx - ax) * fz - (cz - az) * fx) / D, t = ((cx - ax) * ez - (cz - az) * ex) / D; if (s < 0 || s > 1 || t < 0 || t > 1) continue; const L = Math.hypot(ex, ez), half = Math.min(8, (r.w / 2 + .4) * L * Math.hypot(fx, fz) / Math.abs(D)), m = at[i / 2 - 1] + s * L; gaps.push([m - half, m + half]); } }
     if (!gaps.length) return [[h, p]]; gaps.sort((a, b) => a[0] - b[0]); cuts += gaps.length; const out = [], point = m => { let i = 1; while (i < at.length - 1 && at[i] < m) i++; const t = (m - at[i - 1]) / (at[i] - at[i - 1] || 1); return [p[i * 2 - 2] + (p[i * 2] - p[i * 2 - 2]) * t, p[i * 2 - 1] + (p[i * 2 + 1] - p[i * 2 - 1]) * t].map(v => Math.round(v * 10) / 10); }; let from = 0;
     for (const [a, b] of [...gaps, [at.at(-1), 0]]) { if (a - from > .6) { const q = [...point(from)]; at.forEach((m, i) => { if (m > from + .05 && m < a - .05) q.push(p[i * 2], p[i * 2 + 1]); }); out.push([h, [...q, ...point(a)]]); } from = Math.max(from, b); } return out; }); console.log('openings in walls and fences', cuts); }
+for (const p of world.props) if (p[0] === 'cross' && Math.hypot(p[1] + 23, p[2] - 193.3) < 1) { p[1] = -21.9; p[2] = 189.5; } // photographs show the cross about 3 m clear of the cathedral's buttresses
 fs.writeFileSync(new URL('../public/world.json', import.meta.url), JSON.stringify(world));
 console.log({ buildings: buildings.length, clipped, roofs, roads: roads.length, areas: areas.length, trees: world.trees.length, wallPolys: wallPolys.length, crossings: world.crossings.length, lamps: world.lamps.length, benches: world.benches.length, props: props.length, shops: shops.length, MB: (fs.statSync(new URL('../public/world.json', import.meta.url)).size / 1e6).toFixed(2) });
 console.log(gates.map(g => `${g.name} ${g.x},${g.z} depth ${g.d}`).join('\n')); console.log(finds.map(f => `${f.name} ${f.x},${f.z}`).join('\n')); console.log(ramps.map(r => r.steps + ' ' + r.p.join(',')).join('\n'));
