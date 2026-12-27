@@ -321,6 +321,9 @@ world.buildings.push({ h: 16.9, k: 'h', r: [[286.3, -151.2, 299.6, -163.6, 305.6
 // Brown slate masonry of the building at the north end of Rúa Dinán, up to its eave (the rest is in data/fronts.json). Each piece: height, then its two ends.
 for (const [h, ...p] of [[4.5, 402.5, 333, 399, 333.7], [4.3, 399, 333.7, 395.4, 334.5], [4, 395.4, 334.5, 391.8, 335.3], [3.8, 391.8, 335.3, 387.9, 336.1], [3.6, 387.8, 336.2, 384.5, 339.4], [3.6, 384.5, 339.4, 386, 348.9]]) world.furniture.walls.push([h, p, 1]);
 // Walled garden on the Ronda da Muralla before the bend, from street photographs: the wall (its street side is in data/fronts.json), a willow and shrubs along the railings.
+// Stone wall round the bus yard on Rúa Cidade de Vigo, from photographs and the aerial photo
+world.areas.push({ k: 'yard', p: [290, 300, 343, 277.5, 359.5, 301, 360.6, 318, 359.5, 334, 358, 341.5, 314, 356, 303, 352.4, 297.5, 343.5, 291, 330, 289, 312] });
+world.furniture.walls.push([3.5, [291.5, 299.6, 343.2, 276.9], 1], [2.6, [343.2, 276.9, 359.4, 301]]);
 { const at = (s, d) => [r1(316.7 + .56 * s + .829 * d), r1(-116.3 + .829 * s - .56 * d)]; world.furniture.walls.push([1.5, [...at(.2, .35), ...at(28, .35)]]); world.trees.push([...at(13.5, 4.5), 0]); }
 // On the glazed block of the Ronda da Muralla the map marks the gallery as a block of its own down to the ground; it starts 4.5 m up, so data/fronts.json models it and the block moves inside the house.
 { const b = world.buildings.find(b => b.r[0].length === 8 && Math.hypot(b.r[0][0] - 190.2, b.r[0][1] + 233) < .2); if (!b) throw new Error('gallery on the Ronda not found'); const move = v => v.map((x, i) => r1(x + (i % 2 ? -2.2 : 2))); b.r[0] = move(b.r[0]); if (b.roof) b.roof.v = b.roof.v.map((x, i) => i % 3 === 0 ? r1(x + 2) : i % 3 === 1 ? r1(x - 2.2) : x); }
