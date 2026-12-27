@@ -440,9 +440,9 @@
 3301 wG @12.9 sss www www
 3283 gG @13.6 sss bbb www
 3267 rG @15.6 sss bbb ggg ggg
-3276 wG @18.8 ssss www www www www
+3276 wG @19.7 ^sn s www www www www www
 3273 wG ssss www www www www
-3278 cT @7.6 sssss wwwww
+3278 wG @2.6 ^n .
 4651 wr @21.8 ^ne sss www bmb bmb bmb
 4728 c @16.8 ^ne AA ww ww
 4731 w @18.8 ^ne sss www wwww
@@ -539,3 +539,10 @@
 4784 wR @9 w ww
 7155 GG @13.7 ^es ddd www www
 7157 GG @13.4 ^es ddd www www
+3268 wG @17.1 ^s w ww ww ww
+3270 wG @20.9 ^w w ww ww ww ww
+3274 wG @12.7 ^sw w ww ww ww
+3286 bG @20.3 w ww ww ww ww
+3289 wG @20.5 .
+3290 bG @20.7 w ww ww ww ww
+3294 wG @20.3 .
