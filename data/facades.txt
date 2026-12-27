@@ -37,17 +37,17 @@
 154 cG @8.8 ^e d s s
 166 wG @14.5 ^e ddd www ggg ggg
 176 GG s ww ww gg
-236 nG ss mm mm mm GG
+236 sG @19.4 ^n . . . . .
 431 cG @12.4 ^s . . .
 437 GG dd bb bb
-444 GG ss bb bb bb
+444 sG @14.6 ^sw . . . .
 498 GG dsd bbb bbb
-530 sG ss GG GG
-552 GG dl wb wb
+530 eG @18.0 ^n . . . . .
+552 cG @19.8 ^ne s bbb bbb bbb ggg
 577 sG ss GG GG GG
 1393 sG s GG GG GG
 1638 y @15.7 ^sw . . . . .
-1662 GG ddl aaa bbb wgw
+1662 sG @17.4 ^sew . . . .
 1676 bG dsd bbb bbb
 1699 GG s bb ww
 1713 wG sdl bbb www
@@ -673,3 +673,33 @@
 7635 wG @16.1 ^n . . . . .
 7637 wG @16.5 ^ne . . . . .
 7661 gG @16.2 ^sw s w w w w
+420 sG @14.3 ^sw . . . .
+553 cG @19.6 ^nw . . . . .
+557 cG @19.8 ^ne . . . . .
+558 yG @19.8 ^n . . . . .
+559 cG @19.4 ^nw . . . . .
+589 yG @19.8 ^n . . . . .
+1410 gG @20.3 ^es . . . . .
+1411 gG @20.4 ^es . . . . .
+1660 sG @17.3 ^sew . . . .
+1670 bG @21.1 ^sew . . . . .
+1671 bG @21.6 ^sew . . . . .
+1692 sG @17.1 ^sew . . . .
+1696 sG @18.9 ^s . . . . .
+1707 sG @19.0 ^s . . . . .
+199 cG @21.8 ^w . . . . .
+231 cG @21.4 ^w . . . . .
+242 cG @18.6 ^w . . . . .
+246 sG @18.8 ^n . . . . .
+250 rG @16.8 ^nw . . . . .
+285 rG @18.2 ^nw . . . . .
+289 rG @17.0 ^nw . . . . .
+314 wG @13.2 ^nw . . . .
+345 mG @21.9 ^nw . . . . .
+364 mG @21.8 ^nw . . . . .
+365 cG @19.2 ^w . . . . .
+370 wG @21.4 ^n . . . . .
+1187 sG @16.8 ^ne . . . .
+1188 sG @16.0 ^ne . . . .
+1192 wG @14.1 ^w . . . . .
+1198 oG @20.0 ^e . . . . .
