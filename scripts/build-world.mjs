@@ -338,7 +338,10 @@ for (const s of [2, 3.7, 5.4, 14.2, 22.2, 23.9, 25.8]) world.evergreens.push([r1
   const solid = p => low.some((r, i) => p[0] >= box[i][0] && p[0] <= box[i][2] && p[1] >= box[i][1] && p[1] <= box[i][3] && inside(p, r)); let kept = 0;
   for (const b of world.buildings) { if (!b.up) continue; const r = ring(b.r[0]); let P = 0, held = 0; r.forEach((p, i) => { const q = r[(i + 1) % r.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = (q[1] - p[1]) / L, nz = -(q[0] - p[0]) / L; P += L; for (const t of [.1, .3, .5, .7, .9]) if (solid([p[0] + (q[0] - p[0]) * t + nx * .4, p[1] + (q[1] - p[1]) * t + nz * .4])) held += L / 5; });
     if (b.r.length > 1 || 2 * Math.abs(area(r)) / P > 1.8 || held < .33 * P) delete b.up; else kept++; }
-  console.log('overhangs above the street', kept); }
+  console.log('overhangs above the street', kept);
+  const porch = world.buildings.find(b => Math.hypot(b.r[0][0] + 229.4, b.r[0][1] - 121.3) < .2); if (!porch) throw new Error('house on columns not found'); porch.up = 2.75; porch.h = 6.2;
+  const front = world.buildings.find(b => b.r[0][0] === -233.4 && b.r[0][1] === 125.1 && b.r[0].length === 20), tall = world.buildings.find(b => b.r[0][0] === -232.6 && b.r[0][1] === 128.6 && b.r[0].length === 22); if (!front || !tall) throw new Error('house no. 15 not found'); // the map lets the tall house behind reach through no. 15 in a slot 1 m wide
+  for (const b of [front, tall]) { const i = b.r[0].findIndex((v, k) => k % 2 === 0 && v === (b === front ? -230.4 : -231.4) && b.r[0][k + 1] === (b === front ? 124.2 : 124.7)); if (i < 0) throw new Error('slot not found'); b.r[0].splice(i, 4); delete b.roof; } } // inside the Porta Miñá, from street photographs
   console.log('wall-landmark own flags set', wOwn); }
 // Walls and fences stop where a street or path crosses them and in front of the city gates. The walls around the cathedral's west doors are low.
 { let cuts = 0; const F = world.furniture, mouths = gates.map(g => ({ w: g.w + 2, p: [g.x - g.vx * 16, g.z - g.vz * 16, g.x + g.vx * 16, g.z + g.vz * 16] })); for (const k of ['walls', 'fences', 'hedges']) F[k] = F[k].flatMap(([h, p]) => { if (k === 'walls' && !h && Math.hypot(p[0] + 105, p[1] - 232) < 32) h = .5; const at = [0]; for (let i = 2; i < p.length; i += 2) at.push(at.at(-1) + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1])); const gaps = [];

@@ -504,3 +504,14 @@
 3182 nG @16.1 ^ew ss www www www www
 3427 wG @10.3 ^ne d w l
 3445 RG @6.8 ^ne dd dd
+629 GG @6.4 ^n d w
+649 wG @6.2 ^nw w w
+651 wG @5.4 ^nw w w
+655 wG @6.4 ^n d w
+665 wG @5.7 ^nw d w
+669 wG @9.1 ^n d w w
+899 wG @8.9 ^sw d w w
+900 wG @8.6 ^sw d w w
+901 wG @12.8 ^sw d w w w
+637 wG @9.8 ^s w w w
+638 wG @9.8 ^s w w w
