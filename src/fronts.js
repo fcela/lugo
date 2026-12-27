@@ -1,6 +1,6 @@
 // Building fronts measured on street photographs (Panoramax, CC BY-SA 4.0). Each front is made twice from the same measurements:
 // the photorealistic style shows the straightened photo, with windows and doors set back and balcony slabs set forward;
-// the artistic style shows a model in the game's own materials, with every opening where the photo has it.
+// the artistic style shows a model in the game's own materials, with every opening where the photo has it. Fronts without `file` are only modelled.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { surface } from './assets.js';
@@ -43,7 +43,7 @@ function model(f, F) {
   for (const [kind, x0, y0, x1, y1, c, o = {}] of M.items) {
     if (kind === 'win') { rects.push([x0, y0, x1, y1, -.22]); if (o.frame) surround(o.frame, x0, y0, x1, y1, o.sill); sash(c, x0, y0, x1, y1, o.leaves ?? 2, o.bars ?? 2, -.2); if (o.shut) box('#e4dcc4', x0, y0, x1, y0 + (y1 - y0) * o.shut, -.14, -.1); }
     if (kind === 'door') { rects.push([x0, y0, x1, y1, -.25]); if (o.frame) surround(o.frame, x0, y0, x1, y1); box(c, x0, y0, x1, y1, -.24, -.2); const n = o.leaves ?? 2, a = X(.1), b = Y(.12), W = (x1 - x0) / n; for (let i = 0; i < n; i++) { const l = x0 + W * i; if (o.planks) { box(o.dark ?? '#26352f', l - X(.012), y0, l + X(.012), y1, -.2, -.195); continue; } for (const [p, q] of [[.06, .3], [.34, .92]]) box(q > .5 && o.glazed ? glass : o.dark ?? c, l + a, y1 - (y1 - y0) * q, l + W - a, y1 - (y1 - y0) * p - b * .3, -.2, -.175); } }
-    if (kind === 'slab') { const r = Y(.95), d = o.depth ?? .5, bar = (p, q, e0, e1) => box('#22262a', p, y0 - r, q, y0, e0, e1); box(c, x0, y0, x1, y1, 0, d + .06); for (const v of [y0 - r, y0 - Y(.1)]) { box('#22262a', x0, v, x1, v + Y(.035), d - .03, d); for (const u of [x0, x1 - X(.03)]) box('#22262a', u, v, u + X(.03), v + Y(.035), 0, d); } const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.02)) * i / n; bar(u, u + X(.02), d - .025, d - .005); } for (const u of [x0, x1 - X(.02)]) for (const e of [.13, .27, .4]) if (e < d) bar(u, u + X(.02), e - .02, e); }
+    if (kind === 'slab') { const r = Y(.95), d = o.depth ?? .5, iron = o.iron ?? '#22262a', bar = (p, q, e0, e1) => box(iron, p, y0 - r, q, y0, e0, e1); box(c, x0, y0, x1, y1, 0, d + .06); for (const v of [y0 - r, y0 - Y(.1)]) { box(iron, x0, v, x1, v + Y(.035), d - .03, d); for (const u of [x0, x1 - X(.03)]) box(iron, u, v, u + X(.03), v + Y(.035), 0, d); } const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.02)) * i / n; bar(u, u + X(.02), d - .025, d - .005); } for (const u of [x0, x1 - X(.02)]) for (const e of [.13, .27, .4]) if (e < d) bar(u, u + X(.02), e - .02, e); }
     if (kind === 'gallery') { // a glazed bay: white box, panes on the front, a panel below them
       const d = o.depth ?? .7, n = o.cols, W = (x1 - x0 - X(.16)) / n, y2 = y0 + (y1 - y0) * .76, t = y0 + Y(.14), a = X(.05), b = Y(.05); box(c, x0, y0, x1, y1, 0, d);
       for (let i = 0; i < n; i++) { const l = x0 + X(.08) + W * i; box(glass, l + a, t, l + W - a, y2, d, d + .012); for (const v of [.36, .68]) box(c, l + a, t + (y2 - t) * v - b / 2, l + W - a, t + (y2 - t) * v + b / 2, d, d + .03); box(c, l + W / 2 - a / 2, t, l + W / 2 + a / 2, y2, d, d + .03); box('#dcdad3', l + a * 1.6, y2 + Y(.12), l + W - a * 1.6, y1 - Y(.12), d, d + .02); } }
@@ -51,6 +51,11 @@ function model(f, F) {
     if (kind === 'rail') for (let i = 0; i < 4; i++) box(c, x0, y0 + (y1 - y0) * i / 3, x1, y0 + (y1 - y0) * i / 3 + Y(.035), -.06, -.03);
     if (kind === 'grille') { rects.push([x0, y0, x1, y1, -.2]); box(glass, x0, y0, x1, y1, -.2, -.18); const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.03)) * i / n; box(c, u, y0, u + X(.03), y1, -.08, -.05); } for (const v of [y0, (y0 + y1) / 2, y1 - Y(.05)]) box(c, x0, v, x1, v + Y(.05), -.08, -.04); }
     if (kind === 'shop') { rects.push([x0, y0, x1, y1, -.15]); box('#a9b7b4', x0, y0, x1, y1, -.15, -.13); sash(c, x0, y0, x1, y1, o.leaves ?? 1, 0, -.12); }
+    if (kind === 'arch') { // a wide opening under a segmental arch of granite, with moulded jambs
+      rects.push([x0, y0, x1, y1, -.3]); const [, dx, dz] = F.dir((x0 + x1) / 2), W = (x1 - x0) * mx, H = (y1 - y0) * my, rise = W * .3, R = (W * W / 4 + rise * rise) / (2 * rise), A = Math.asin(W / 2 / R), P = F.at((x0 + x1) / 2, y1, -.26), S = new THREE.Shape([[-W / 2, H], [-W / 2, H - rise]].map(q => new THREE.Vector2(...q)));
+      for (let i = 1; i <= 12; i++) { const a = -A + 2 * A * i / 12; S.lineTo(R * Math.sin(a), H - R + R * Math.cos(a)); } S.lineTo(W / 2, H); const put = (m, g) => { g.rotateY(Math.atan2(-dz, dx)); g.translate(...P); add(m, g); }; put(o.stone, new THREE.ExtrudeGeometry(S, { depth: .26, bevelEnabled: false }));
+      const ring = new THREE.Shape(); ring.absarc(0, H - R, R + .16, Math.PI / 2 - A, Math.PI / 2 + A, false); ring.absarc(0, H - R, R, Math.PI / 2 + A, Math.PI / 2 - A, true); put(o.trim, new THREE.ExtrudeGeometry(ring, { depth: .34, bevelEnabled: false, curveSegments: 12 }));
+      for (const u of [x0 - X(.16), x1]) { box(o.trim, u, y0 + Y(rise), u + X(.16), y1, 0, .08); box(o.trim, u - X(.05), y0 + Y(rise) - Y(.1), u + X(.21), y0 + Y(rise) + Y(.12), 0, .14); } sash(c, x0, y0, x1, y1, o.leaves ?? 1, 1, -.26); if (o.door) { box(c, x0, y0 + Y(rise + .5), x1, y1, -.24, -.18); box('#2a1f1a', (x0 + x1) / 2 - X(.012), y0 + Y(rise + .5), (x0 + x1) / 2 + X(.012), y1, -.18, -.17); } }
     if (kind === 'band') box(c, x0, y0, x1, y1, 0, o.depth ?? .06);
     if (kind === 'awning') { const [, dx, dz] = F.dir((x0 + x1) / 2), q = [], n = 7, d = o.depth ?? .7; for (let i = 0; i < n; i++) { const A = i / n * 1.571, B = (i + 1) / n * 1.571, p = [[x0, A], [x1, A], [x1, B], [x0, B]].map(([u, t]) => F.at(u, y1 - (y1 - y0) * Math.cos(t), d * Math.sin(t), (x0 + x1) / 2)); for (const k of [0, 2, 1, 0, 3, 2]) q.push(...p[k]); for (const u of [x0, x1]) q.push(...F.at(u, y1, 0, (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(A), d * Math.sin(A), (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(B), d * Math.sin(B), (x0 + x1) / 2)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); g.computeVertexNormals(); add(c, g); }
   }
@@ -64,7 +69,8 @@ function model(f, F) {
 export function fronts(scene, w) {
   const photos = new THREE.Group(), models = new THREE.Group(); photos.name = 'photographed fronts'; models.name = 'modelled fronts'; scene.add(photos, models);
   for (const f of list) {
-    const F = frame(f, w), map = new THREE.TextureLoader().load('fronts/' + f.file); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const F = frame(f, w); if (!f.file) { scene.add(model(f, F)); continue; } // no clear photograph: the model serves both styles
+    const map = new THREE.TextureLoader().load('fronts/' + f.file); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const [[, g]] = wall(F, f.relief, (u, v) => [u / F.W, 1 - v / F.H], () => 'photo'), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .85, side: THREE.DoubleSide, color: new THREE.Color().setScalar(f.light ?? 1) })); m.castShadow = m.receiveShadow = true; m.name = 'front ' + f.file; photos.add(m);
     models.add(model(f, F));
   }
