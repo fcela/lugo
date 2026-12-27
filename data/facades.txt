@@ -407,3 +407,5 @@
 6643 P w @12.6
 6644 P w @7.4
 6649 PP ww www @7.6
+# Seminario Menor (1888 Cobreros: granite ashlar base/trim with pale plaster; bays estimated)
+3268 wG ? dwww www www www

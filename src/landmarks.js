@@ -404,6 +404,125 @@ export function landmarks(scene, w, d, mats) {
   { const L = d.wall.loop.reduce((a, b) => Math.hypot(a[0] - 293, a[1] - 157) < Math.hypot(b[0] - 293, b[1] - 157) ? a : b), cx = d.wall.outer; let best = null; for (let i = 0; i < cx.length; i += 2) { const D = Math.hypot(cx[i] - 293, cx[i + 1] - 157); if (D < 18) { const q = Math.hypot(cx[i] - L[0], cx[i + 1] - L[1]); if (!best || q > best.q) best = { q, x: cx[i], z: cx[i + 1] }; } }
     if (best) { const dx = best.x - L[0], dz = best.z - L[1], l = Math.hypot(dx, dz), px = best.x - dx / l * .7, pz = best.z - dz / l * .7, k = new Kit(scene, px, w.wallTop(px, pz), pz, Math.atan2(dx, dz)); k.add(M.wall, plate([[-3, 0], [3, 0], [3, 4.2], [2.4, 4.9], [1.2, 4.5], [0, 5], [-1.5, 4.7], [-2.7, 5], [-3, 4.3]].map(p => new THREE.Vector2(...p)), [shift(arch(1.5, 3), -1.4, 1), shift(arch(1.5, 3), 1.4, 1)], .9)); k.done(); } }
 
+  // Wall-visible landmark helper: extrude an exact world.json polygon ring set (with holes) in world coords.
+  const extrudePoly = (k, mat, rs, y0, h) => {
+    const s = new THREE.Shape(); rs[0].forEach((p, i) => i % 2 === 0 && (i ? s.lineTo(p, -rs[0][i + 1]) : s.moveTo(p, -rs[0][i + 1])));
+    for (const hr of rs.slice(1)) { const hp = new THREE.Path(); hr.forEach((p, i) => i % 2 === 0 && (i ? hp.lineTo(p, -hr[i + 1]) : hp.moveTo(p, -hr[i + 1]))); s.holes.push(hp); }
+    const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }); g.rotateX(-PI / 2); k.add(mat, g, 0, y0, 0);
+  };
+  const ringArea = r => { let s = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; s += r[i] * r[j + 1] - r[j] * r[i + 1]; } return s / 2; };
+  const findWallBld = (tx, tz, minA = 200) => d.buildings.find(b => { const r = b.r[0]; let sx = 0, sz = 0; for (let i = 0; i < r.length; i += 2) { sx += r[i]; sz += r[i + 1]; } sx /= r.length / 2; sz /= r.length / 2; return Math.hypot(sx - tx, sz - tz) < 6 && Math.abs(ringArea(r)) > minA; });
+  const eachEdge = (ring, fn, isHole = false) => { const n = ring.length, sign = (ringArea(ring) > 0) !== isHole ? 1 : -1; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n, ax = ring[i], az = ring[i + 1], bx = ring[j], bz = ring[j + 1], L = Math.hypot(bx - ax, bz - az); if (L < .5) continue; const nx = (bz - az) / L * sign, nz = -(bx - ax) / L * sign; fn(ax, az, bx, bz, L, nx, nz); } };
+
+  // Multiúsos Xunta de Galicia (Ronda da Muralla, 70; Andrés Perea Ortega, 1996-98):
+  // 3 stories above the Ronda side (~11 m), 7 stories down the north slope (~22 m), white concrete bands + glass curtain walls.
+  { const b = findWallBld(134.3, -385.9, 1000); if (b) {
+    let yLo = 1e9, yHi = -1e9; for (let i = 0; i < b.r[0].length; i += 2) { const y = w.terrain(b.r[0][i], b.r[0][i + 1]); if (y < yLo) yLo = y; if (y > yHi) yHi = y; }
+    const top = yHi + 10.6, bot = yLo - 1.5, conc = own('plain', '#eceae4', 1.05), slab = own('plain', '#dad7cf', 1.0), roofM = plain('#4d5257', .92), glass = plain('#3f5563', .14, .28), mull = plain('#c9ced1', .4, .5), k = new Kit(scene, 0, 0, 0, 0);
+    extrudePoly(k, glass, b.r, bot, top - bot);
+    extrudePoly(k, roofM, b.r, top + .02, .16);
+    // Outward-offset horizontal concrete spandrel bands, mullions, framing piers & parapet (never coplanar with glass).
+    const edgeBand = (ring, isHole) => eachEdge(ring, (ax, az, bx, bz, L, nx, nz) => {
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2, ang = Math.atan2(nx, nz), fk = new Kit(scene, mx, 0, mz, ang);
+      fk.box(conc, L + .36, 1.0, .42, 0, top - .05, .04);
+      for (let y = top - 3.2; y > bot + .8; y -= 3.2) fk.box(conc, L + .32, .68, .3, 0, y, .08);
+      for (let x = -L / 2 + 2.4; x < L / 2 - .5; x += 2.6) fk.box(mull, .1, top - bot, .16, x, bot, .07);
+      // Bold vertical white concrete framing piers on long facades to echo Perea's deep light-well cuts.
+      if (L > 18) for (const t of [-L * .35, 0, L * .35]) fk.box(slab, 1.35, top - bot + .15, .52, t, bot, .2);
+      fk.done();
+    }, isHole);
+    edgeBand(b.r[0], false); if (b.r[1]) edgeBand(b.r[1], true);
+    // Linear roof skylight monitor + mechanical penthouse matching the rooftop profile.
+    { const pk = new Kit(scene, 128, top + .16, -380, Math.atan2(.7, -.71)); pk.box(conc, 22, 2.1, 5.2, 0, 0, 0); pk.box(roofM, 22.3, .2, 5.5, 0, 2.1, 0); pk.box(glass, 26, 1.1, 3.4, -10, 0, -10); pk.box(mull, 26.2, .12, 3.6, -10, 1.1, -10); pk.done(); }
+    k.done(); } }
+
+  // O Vello Cárcere (Praza da Constitución; Nemesio Cobreros, 1878-87):
+  // Outer stone rectangular wing with courtyard + semicircular radial panopticon drum and central lantern.
+  { const outer = findWallBld(235.9, 337.9, 1000), inner = findWallBld(237.6, 339.8, 500); if (outer && inner) {
+    let y0 = 1e9; for (let i = 0; i < outer.r[0].length; i += 2) y0 = Math.min(y0, w.terrain(outer.r[0][i], outer.r[0][i + 1]));
+    const H1 = 7.4, H2 = 9.4, cream = own('plaster', '#e6dfd0', 1.0), stone = own('ashlar', '#cdc4b4', 1.02), glass = plain('#2a353c', .2, .15), k = new Kit(scene, 0, 0, 0, 0);
+    // Outer perimeter wing: granite plinth, pale stone-rendered bays, cornice, dark slate hipped perimeter cap.
+    extrudePoly(k, cream, outer.r, y0 - 1.2, H1 + 1.2);
+    extrudePoly(k, stone, outer.r, y0 - 1.2, 2.2);
+    extrudePoly(k, M.slate, outer.r, y0 + H1, .35);
+    eachEdge(outer.r[0], (ax, az, bx, bz, L, nx, nz) => {
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2, fk = new Kit(scene, mx, y0, mz, Math.atan2(nx, nz));
+      fk.box(stone, L + .3, .38, .42, 0, H1 - .15, .1);
+      fk.box(stone, L + .2, .22, .28, 0, 3.6, .08);
+      if (L > 4) { const n = Math.max(1, Math.floor(L / 4.2)); for (let i = 0; i < n; i++) { const u = -L / 2 + (i + .5) * L / n; fk.box(stone, 1.35, 1.9, .18, u, 4.35, .06); fk.box(glass, .95, 1.55, .12, u, 4.5, .12); for (let b = -1; b <= 1; b++) fk.box(M.iron, .04, 1.55, .05, u + b * .24, 4.5, .2); fk.box(stone, 1.3, 1.6, .16, u, 1.4, .06); fk.box(glass, .9, 1.25, .1, u, 1.55, .12); for (let b = -1; b <= 1; b++) fk.box(M.iron, .04, 1.25, .05, u + b * .24, 1.55, .2); } }
+      fk.done();
+    });
+    // Semicircular panopticon drum (7771): ashlar piers, arched clerestory bays, radial slate cone & central surveillance cupola.
+    extrudePoly(k, stone, inner.r, y0 - 1.2, H2 + 1.2);
+    extrudePoly(k, M.slate, inner.r, y0 + H2, .3);
+    const cx = 232.8, cz = 335.5;
+    k.cyl(stone, 12.2, 12.8, H2 + 1.2, cx, y0 - 1.2, cz, 28);
+    k.cyl(stone, 12.7, 12.7, .38, cx, y0 + H2 - .1, cz, 28);
+    k.add(M.slate, new THREE.ConeGeometry(13.1, 3.2, 28), cx, y0 + H2 + 1.75, cz);
+    k.cyl(cream, 3.6, 3.6, 2.2, cx, y0 + H2 + 2.4, cz, 12);
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6, f = face(k, cx + Math.sin(a) * 3.55, cz + Math.cos(a) * 3.55, a); f.box(glass, .95, 1.15, .12, 0, y0 + H2 + 2.95, .08); }
+    k.add(M.slate, new THREE.ConeGeometry(4.1, 1.35, 12), cx, y0 + H2 + 5.2, cz);
+    for (let i = 0; i < 14; i++) { const a = i * PI * 2 / 14, f = face(k, cx + Math.sin(a) * 12.25, cz + Math.cos(a) * 12.25, a); f.box(glass, 1.05, 1.65, .12, 0, y0 + 6.9, .1); f.box(stone, 1.4, .22, .24, 0, y0 + 6.72, .14); }
+    k.done(); } }
+
+  // Estación de Autobuses (Praza da Constitución, 4371): concrete terminal deck, dark recessed bus bays, ribbon windows, bitumen roof.
+  { const b = findWallBld(276.1, 310.1, 600); if (b) {
+    let y0 = 1e9; for (let i = 0; i < b.r[0].length; i += 2) y0 = Math.min(y0, w.terrain(b.r[0][i], b.r[0][i + 1]));
+    const H = 8.4, conc = own('plain', '#bab6ad', 1.02), fascia = own('plain', '#dcd8cf', 1.0), roofM = plain('#4b4f53', .94), glass = plain('#334048', .2, .15), bay = plain('#212529', .9), k = new Kit(scene, 0, 0, 0, 0);
+    extrudePoly(k, conc, b.r, y0 - 1.2, H + 1.2);
+    extrudePoly(k, roofM, b.r, y0 + H, .25);
+    eachEdge(b.r[0], (ax, az, bx, bz, L, nx, nz) => {
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2, fk = new Kit(scene, mx, y0, mz, Math.atan2(nx, nz));
+      fk.box(fascia, L + .3, .9, .55, 0, H - .25, .15);
+      fk.box(fascia, L + .25, .5, .65, 0, 3.8, .22);
+      if (L > 8) { const nb = Math.floor(L / 6); for (let i = 0; i < nb; i++) { const u = -L / 2 + (i + .5) * L / nb; fk.box(bay, 4.4, 3.4, .2, u, 0, .06); fk.box(glass, 4.8, 1.5, .14, u, 5.2, .1); } }
+      fk.done();
+    });
+    k.done(); } }
+
+  // Capela do Carme (outside Porta Miñá, Camino Primitivo; late 18th c., Fulgencio Durán):
+  // Stepped granite plinth sunk cleanly into the 2.7 m slope, flush slate gable roof (no sky gap), twin-bell espadaña & carved coat of arms.
+  { const b = findWallBld(-315.2, 126.2, 200); if (b) {
+    let yLo = 1e9, yHi = -1e9; for (let i = 0; i < b.r[0].length; i += 2) { const y = w.terrain(b.r[0][i], b.r[0][i + 1]); if (y < yLo) yLo = y; if (y > yHi) yHi = y; }
+    // Front faces SE along edge (-300.5, 136.8) -> (-311.2, 143.9); local x along front, +z outward toward Rúa do Carme.
+    const f0 = [-300.5, 136.8], f1 = [-311.2, 143.9], fx = (f0[0] + f1[0]) / 2, fz = (f0[1] + f1[1]) / 2;
+    const dx = f1[0] - f0[0], dz = f1[1] - f0[1], W = Math.hypot(dx, dz), D = 20.4, nx = -dz / W, nz = dx / W;
+    // Flip if normal points toward NW instead of SE (+z).
+    const sgn = nz > 0 ? 1 : -1, ry = Math.atan2(nx * sgn, nz * sgn);
+    const yBase = yLo - 1.4, H = yHi + 7.2 - yBase, k = new Kit(scene, fx, yBase, fz, ry);
+    // Main granite nave seated deep into the hillside + stepped plinth.
+    k.box(M.st, W, H, D, 0, 0, -D / 2);
+    k.box(M.gran, W + .55, Math.max(2.2, yHi - yLo + .8), D + .55, 0, -.2, -D / 2);
+    // Corner pilasters & horizontal eaves cornice.
+    for (const sx of [-1, 1]) for (const sz of [0, -D]) k.box(M.pale, .85, H + .1, .85, sx * (W / 2 - .3), 0, sz + (sz ? .3 : -.3));
+    k.box(M.pale, W + .8, .4, D + .8, 0, H - .2, -D / 2);
+    // Stone gable triangles seated flush on front and back + double-pitched slate roof running cleanly between them (zero sky gap).
+    const rH = 3.2;
+    for (const gz of [-.35, -D + .35]) k.add(M.st, plate([new THREE.Vector2(-W / 2 - .2, 0), new THREE.Vector2(W / 2 + .2, 0), new THREE.Vector2(0, rH + .25)], [], .75), 0, H, gz);
+    const rGeo = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-W / 2 - .55, -.1), new THREE.Vector2(W / 2 + .55, -.1), new THREE.Vector2(0, rH + .12)]), { depth: D + .1, bevelEnabled: false });
+    rGeo.translate(0, 0, -D - .05); k.add(M.slate, rGeo, 0, H, 0);
+    // Side buttresses & round-arched windows.
+    for (const s of [-1, 1]) { const f = face(k, s * W / 2, -D / 2, s * PI / 2); for (let i = 0; i < 3; i++) { const u = -D * .3 + i * D * .3; archWin(f, u, H * .52, 1.25, 2.55, .06, M.pale, [2, 3], M.iron); } for (let i = 0; i < 4; i++) f.box(M.st, .85, H - .3, .95, -D / 2 + 1.8 + i * (D - 3.6) / 3, 0, .42); }
+    // Front Baroque/Neoclassical portal, granite steps, oculus, carved coat of arms (helm + 2 quarters), and twin-bell espadaña.
+    { const f = face(k, 0, .05, 0), yDoor = Math.max(0, yHi - yBase - 1.2);
+      for (let st = 0; st < 4; st++) f.box(M.gran, 3.6 + st * .5, .24, .55 + st * .38, 0, yDoor - .24 * (st + 1), .2 + st * .18);
+      f(M.wood, plate(arch(2.1, 3.85), [], .12), 0, yDoor, .06);
+      f(M.pale, plate(arch(2.95, 4.35), [arch(2.1, 3.85)], .38), 0, yDoor, .12);
+      // Carved stone coat of arms (shield with two quarters + helm crest above the portal).
+      f.box(M.pale, 1.1, 1.35, .36, 0, yDoor + 4.9, .18);
+      f.box(M.gran, .85, 1.05, .42, 0, yDoor + 5.05, .24);
+      f.box(M.pale, .06, 1.0, .46, 0, yDoor + 5.07, .26);
+      f(M.pale, new THREE.SphereGeometry(.26, 10, 8), 0, yDoor + 6.45, .28);
+      // Oculus window above coat of arms.
+      f.disc(M.dark, .68, .12, 0, H - .95, .08); f.ring(M.pale, .76, .16, 0, H - .95, .12);
+      // Twin-bell espadaña + iron cross seated tightly on the front gable peak.
+      const ey = H + rH - .3;
+      k.add(M.st, plate(rectP(-2.1, 0, 2.1, 3.5), [shift(arch(.95, 2.05), -.92, .45), shift(arch(.95, 2.05), .92, .45)], .72), 0, ey, -.36);
+      k.add(M.pale, plate([new THREE.Vector2(-2.45, 0), new THREE.Vector2(2.45, 0), new THREE.Vector2(0, 1.3)], [], .82), 0, ey + 3.5, -.36);
+      for (const bx of [-.92, .92]) k.cyl(M.bronze, .14, .3, .58, bx, ey + 1.15, -.36);
+      k.box(M.iron, .07, 1.2, .07, 0, ey + 4.75, -.36); k.box(M.iron, .65, .07, .07, 0, ey + 5.4, -.36); }
+    k.done(); } }
+
   for (const [kind, x, z, r] of d.props) { const at = (X, Z) => Math.hypot(x - X, z - Z) < .5, y = w.terrain(x, z), rot = 0, k = new Kit(scene, x, w.terrain(x, z), z, kind === 'eagle' ? -1.03 : 0);
     if (kind === 'cross') { k.box(M.gran, 2, .3, 2, 0, -.1, 0); k.box(M.gran, 1.4, .3, 1.4, 0, .2, 0); k.box(M.gran, .7, .6, .7, 0, .5, 0); k.cyl(M.gran, .13, .17, 2.9, 0, 1.1, 0, 8); k.box(M.gran, .5, .35, .5, 0, 4, 0); k.box(M.gran, .16, 1.1, .16, 0, 4.35, 0); k.box(M.gran, .75, .16, .16, 0, 4.9, 0); }
     else if (kind === 'statue' && at(188.8, 138.7)) bronze(2, x, y, z, 2.2, 1.12); // Ánxel Fole, by Ramón Conde, stands on the paving
