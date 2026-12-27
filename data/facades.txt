@@ -418,3 +418,8 @@
 # Praza do Campo Castelo, beside the Porta do Bispo Izquierdo (from photographs)
 6923 yG @8.8 sds bbb
 6920 pG @9.2 ds bb gg
+# Rúa do Bispo Aguirre and the bank beyond the wall (from photographs)
+3322 yG @14.4 ddd www www www
+3328 yG @14.4 dssd bb bb ww
+6697 nG @13 ssdss bbbbbbb bbbbbbb bbbbbbb
+6708 wG @12 dddd bwww bwww
