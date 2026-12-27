@@ -35,7 +35,7 @@
 112 GG sl ww ww
 134 yG dd ww bb
 154 yG dsd bbb
-166 cG dl b g
+166 wG @14.5 ^e ddd www ggg ggg
 176 GG s ww ww gg
 236 nG ss mm mm mm GG
 431 oG ds bb bb
@@ -537,3 +537,5 @@
 4654 sG @24.6 ^sw ss ww
 4751 kR @4.7 ^e ww
 4784 wR @9 w ww
+7155 GG @13.7 ^es ddd www www
+7157 GG @13.4 ^es ddd www www

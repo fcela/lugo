@@ -341,6 +341,7 @@ for (const s of [2, 3.7, 5.4, 14.2, 22.2, 23.9, 25.8]) world.evergreens.push([r1
   // Wall-visible landmarks modelled in src/landmarks.js stay in world.buildings (preserving indices) with own=1.
   const WALL_OWN = [[126.7, -383.6, 4], [150.7, -386.7, 3], [139, -394.9, 3], [126.6, -403.4, 3], [236.8, 341.2, 4], [231.2, 334.7, 4], [-313.3, 129.1, 4], [472.3, 232.3, 5]];
   let wOwn = 0; world.buildings.forEach(b => { const q = shape(b.r[0]); if (WALL_OWN.some(([x, z, r]) => Math.hypot(q.x - x, q.z - z) < r && q.A > 150)) { b.own = 1; wOwn++; } });
+{ const b = world.buildings.find(b => Math.hypot(b.r[0][0] + 64.5, b.r[0][1] - 186.9) < .2); if (!b) throw new Error('house steps on Praza de Santa María not found'); b.own = 1; } // steps to a door, modelled in landmarks.js
 // Of the raised parts only shallow ones against a wall are drawn above the street. For the others the map has no ground floor of their own, so they are drawn down to the ground.
 { const ring = r => { const o = []; for (let i = 0; i < r.length; i += 2) o.push([r[i], r[i + 1]]); return o; }, low = world.buildings.filter(b => !b.up && !b.own && b.k !== 'r').map(b => ring(b.r[0])), box = low.map(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]);
   const solid = p => low.some((r, i) => p[0] >= box[i][0] && p[0] <= box[i][2] && p[1] >= box[i][1] && p[1] <= box[i][3] && inside(p, r)); let kept = 0;

@@ -4,7 +4,7 @@ import { merged, nearInstances } from './city.js';
 import { railPanel } from './facade.js';
 import { tex } from './assets.js';
 const B = (a, b, c, x, y, z) => new THREE.BoxGeometry(a, b, c).translate(x, y, z), C = (a, b, h, x, y, z, n = 10) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z), GREY = '#8b9092', BLACK = '#1d2022';
-const face = (w, h, draw) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); draw(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: .5, alphaTest: .5, side: THREE.DoubleSide }); };
+const face = (w, h, draw) => { const c = document.createElement('canvas'); c.width = 256; c.height = Math.round(256 * h / w); draw(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, roughness: .5, alphaTest: .5, side: THREE.DoubleSide }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb = vec3(.3, .31, .32); // bare metal behind'); }; return m; };
 const poly = (x, n, r, a, cx, cy) => { x.beginPath(); for (let i = 0; i < n; i++) x.lineTo(cx + Math.cos(a + i / n * 6.2832) * r, cy + Math.sin(a + i / n * 6.2832) * r); x.closePath(); x.fill(); };
 // Colour (0 red, 1 amber, 2 green) shown by the lights that face mostly north-south and by those that face mostly east-west.
 export const lights = t => { const s = t / 1000 % 40; return [s < 15 ? 2 : s < 18 ? 1 : 0, s < 20 ? 0 : s < 35 ? 2 : s < 38 ? 1 : 0]; };
