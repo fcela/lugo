@@ -193,7 +193,7 @@
 3070 wG @12.7 ^sw ss bbb www
 3083 yG @11.9 ^sw ss www www
 3086 sG @21.1 ^sw ss www www www www
-3093 sG ss GWG GWG WWW
+3093 cG @18.2 ^sw ss www www www www
 3104 oG ss Gm Gm
 3106 kG ss BB BB BB
 3125 nG sss WGW WGW WGW
@@ -498,3 +498,4 @@
 3054 cG @17.4 ^sw ss www www www www
 3069 yG @12.1 ^sw ss gg gg
 3099 sG @14.1 ^sw ss www www www
+3105 cG @19.1 ^sw ss www www www www
