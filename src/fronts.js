@@ -78,8 +78,8 @@ export function fronts(scene, w) {
   { // The ramp up to the Roman wall on Praza de Pío XII: pebble panels framed by granite slabs, composed from a street photograph.
     const r = w.rampSegs.find(q => !q.steps && Math.hypot(q.pts[0][0] + 125.5, q.pts[0][1] - 240) < 1), P = [], N = [], U = []; let run = 0;
     for (let i = 1; r && i < r.pts.length; i++) {
-      const [ax, az, ah] = r.pts[i - 1], [bx, bz, bh] = r.pts[i], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, k = r.w / 2, ex = k * .7, S = L + 2 * ex, m = Math.hypot(S, bh - ah), n = [-dx * (bh - ah) / m, S / m, -dz * (bh - ah) / m], h = f => ah + (bh - ah) * (f + ex) / S + .015 + i * .004; // same slope as the stone below it
-      for (const [f, e] of [[-ex, -1], [-ex, 1], [L + ex, 1], [-ex, -1], [L + ex, 1], [L + ex, -1]]) { P.push(ax + dx * f - dz * k * e, h(f), az + dz * f + dx * k * e); N.push(...n); U.push((run + f) / 2.4, (e + 1) / 2); }
+      const [ax, az, ah] = r.pts[i - 1], [bx, bz, bh] = r.pts[i], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, k = r.w / 2, ex = k * .7, S = L + 2 * ex, m = Math.hypot(S, bh - ah), n = [-dx * (bh - ah) / m, S / m, -dz * (bh - ah) / m], end = i === r.pts.length - 1 ? .15 : 0, h = f => ah + (bh - end - ah) * (f + ex) / S + .015 + i * .004, q = Math.ceil(S / .5); // same slope as the stone below it
+      for (let j = 0; j < q; j++) { const a = -ex + S * j / q, b = -ex + S * (j + 1) / q, c = (a + b) / 2; if (end && w.onWallArea(ax + dx * c, az + dz * c)) continue; /* the gravel of the walk begins here */ for (const [f, e] of [[a, -1], [a, 1], [b, 1], [a, -1], [b, 1], [b, -1]]) { P.push(ax + dx * f - dz * k * e, h(f), az + dz * f + dx * k * e); N.push(...n); U.push((run + f) / 2.4, (e + 1) / 2); } }
       run += L;
     }
     const load = n => { const t = new THREE.TextureLoader().load(`ground/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }, map = load('rampa'); map.colorSpace = THREE.SRGBColorSpace;

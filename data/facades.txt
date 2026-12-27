@@ -605,3 +605,9 @@
 1650 pG @14.0 ^s ww ww ww ww
 1658 pG @13.3 ^s ww ww ww ww
 1709 cG @7.3 ^s . .
+6519 cG @11.7 ^s w w w
+6694 cG @11.8 ^s w w w
+6698 wG @7.5 ^e w w
+57 wG @7.6 ^w w l
+6681 wG @7.4 ^w w w
+6731 wG @6 ^w . l

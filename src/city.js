@@ -274,7 +274,7 @@ function romanWall(bt, w, d) {
     const [ax, ay, ah] = r.pts[i - 1], [bx, by, bh] = r.pts[i], L = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / L, dz = (by - ay) / L, k = r.w / 2, ex = r.w / 2 * .7;
     const n = r.steps ? Math.max(1, Math.round(Math.abs(bh - ah) / .19)) : 1;
     for (let j = 0; j < n; j++) {
-      const f0 = j / n * (L + 2 * ex) - ex, f1 = (j + 1) / n * (L + 2 * ex) - ex, h = t => ah + (bh - ah) * Math.max(0, Math.min(1, t / L)), y0 = r.steps ? h((f0 + f1) / 2) : h(f0), y1 = r.steps ? y0 : h(f1);
+      const f0 = j / n * (L + 2 * ex) - ex, f1 = (j + 1) / n * (L + 2 * ex) - ex, h = t => ah + (bh - (!r.steps && i === r.pts.length - 1 ? .15 : 0) - ah) * Math.max(0, Math.min(1, t / L)), y0 = r.steps ? h((f0 + f1) / 2) : h(f0), y1 = r.steps ? y0 : h(f1);
       const P = (f, s) => [ax + dx * f - dz * k * s, ay + dz * f + dx * k * s], a = P(f0, -1), b = P(f1, -1), c = P(f1, 1), e = P(f0, 1), bb = bt.get('ashlar', ax, ay);
       const V = (p, y) => [p[0], y, p[1]], uv = p => [p[0] / 4, p[1] / 4];
       bt.tri(bb, V(a, y0), V(e, y0), V(c, y1), uv(a), uv(e), uv(c), WHITE, [0, 1, 0]); bt.tri(bb, V(a, y0), V(c, y1), V(b, y1), uv(a), uv(c), uv(b), WHITE, [0, 1, 0]);
