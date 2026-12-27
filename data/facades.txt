@@ -134,20 +134,20 @@
 2238 rG ss WG WG WG
 2240 cG @15.6 s ww ww ww ww
 2242 cW sds MM MM MM
-2271 sG r mm mm
+2271 wG @19.8 ^nw s ww ww ww ww ww
 2272 nB sss WWW WWW WWW
 2277 BG s MM MM
 2289 TG ss GGWW GGWW GGGG
 2293 TG ss GGWW GGWW GGGG
 2298 wB s GG GG
-2312 sG ss MGM MGM
+2312 wG @10.7 ^nw d ww ww
 2319 BG rs wg wg
-2320 yG ss GW GW
+2320 rG @11.1 ^nw d ww ww gg
 2324 cG ss GG GG GG
-2325 sB ss GGW GGW GGW
+2325 sG @14.6 ^nw s ww ww ww ww
 2336 wG ss Gg Gg
 2359 cG ss BWB BWB BWB
-2370 wG s WG WG
+2370 wG @10.2 ^nw d ww gg
 2375 oG r mm mm
 2378 wG @14.3 ^e ss ww
 2379 rG sss WBW WBW WBW
@@ -583,3 +583,17 @@
 2248 cG @15.2 ^s s ww ww ww ww
 2251 wG @8.7 ^s d ww ww
 2253 eG @15.8 ^s s ww ww ww ww
+2274 sG @21.1 ^nw s ww ww ww ww ww
+2278 wG @15.4 ^nw s ww ww ww ww
+2285 wG @17.4 ^nw s ww ww ww ww
+2291 yG @15.4 ^nw s ww ww ww ww
+2314 wG @16.1 ^nw s ww ww ww ww
+2323 wG @10.9 ^nw d ww ww ww
+2338 sG @5.3 ^nw d ww
+2341 wG @21.0 ^nw s ww ww ww ww ww
+2342 cG @15.8 ^nw s ww ww ww ww
+2353 cG @17.4 ^nw s ww ww ww ww
+2360 BG @14.7 ^nw s ww ww ww ww
+2364 sG @14.9 ^nw s ww ww ww ww
+2365 sG @17.8 ^nw s ww ww ww ww
+2368 cG @14.8 ^nw s ww ww ww ww
