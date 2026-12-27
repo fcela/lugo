@@ -3,6 +3,7 @@ export const HALF = 2; // mask pixels per metre
 export class World {
   constructor(d) {
     this.humps = []; // speed humps, asked in the axes of their street
+    this.pits = []; // floors below the ground: (x, z) => height, or null outside
     this.decks = []; // raised floors: { x, z, r reach, c, s cosine and sine of the turn, y(u, v) height in the floor's own axes }
     const { terrain: T, ...rest } = d; Object.assign(this, rest); this.grid = T;
     this.hs = Float32Array.from(T.h, v => v / 100);
@@ -20,7 +21,7 @@ export class World {
     }
   }
   cell(x, z) { return ((x + 4000) / 40 | 0) * 1000 + ((z + 4000) / 40 | 0); }
-  terrain(x, z) { let y = this.road(x, z); if (this.lift) { const p = this.px(x, z); if (p >= 0) y += this.lift[p >> 2] / 1000; } for (const k of this.decks) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > k.r * k.r) continue; const h = k.y(dx * k.c - dz * k.s, dx * k.s + dz * k.c); if (h > y) y = h; } return y; }
+  terrain(x, z) { for (const f of this.pits) { const h = f(x, z); if (h !== null) return h; } let y = this.road(x, z); if (this.lift) { const p = this.px(x, z); if (p >= 0) y += this.lift[p >> 2] / 1000; } for (const k of this.decks) { const dx = x - k.x, dz = z - k.z; if (dx * dx + dz * dz > k.r * k.r) continue; const h = k.y(dx * k.c - dz * k.s, dx * k.s + dz * k.c); if (h > y) y = h; } return y; }
   road(x, z) { let y = this.ground(x, z); for (const h of this.humps) { const dx = x - h.x, dz = z - h.z; if (Math.abs(dx) > 12 || Math.abs(dz) > 12) continue; const v = dz * h.dx - dx * h.dz; if (v > h.a && v < h.b) y += h.y(dx * h.dx + dz * h.dz); } return y; } // the carriageway with its speed humps
   ground(x, z) { // matches the triangulation of the terrain mesh
     const T = this.grid, u = Math.max(0, Math.min(T.nx - 1.001, (x - T.x0) / T.step)), v = Math.max(0, Math.min(T.nz - 1.001, (z - T.z0) / T.step));

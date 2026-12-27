@@ -22,6 +22,7 @@ import { aguirre, inStreet, STEP, AXIS } from './aguirre.js';
 import { square } from './square.js';
 import { fronts, photographed } from './fronts.js';
 import { evergreens } from './evergreens.js';
+import { carPark, pit, PIT_GLSL } from './carpark.js';
 import { granite, TILE } from './granite.js';
 import { PASSAGE, longer, coverMap, isCar, kerb, HALF } from './world.js';
 const CH = 256;
@@ -78,15 +79,16 @@ function terrain(scene, w, d) {
   const B = d.bounds, D = d.terrain, mat = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .5 }), aerial = new THREE.TextureLoader().load('aerial.webp'); aerial.colorSpace = THREE.SRGBColorSpace; aerial.flipY = false; aerial.anisotropy = 8;
   const photo = n => { const t = new THREE.TextureLoader().load(`ground/${n}.webp`); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }, setts = photo('setts'), settsN = photo('setts-n'); setts.colorSpace = THREE.SRGBColorSpace; // granite setts beside the cathedral, from a street photograph
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { cover: { value: cover }, tO: { value: aerial }, tS: { value: setts }, nS: { value: settsN }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
+    Object.assign(s.uniforms, { cover: { value: cover }, tO: { value: aerial }, tS: { value: setts }, nS: { value: settsN }, pitW: { value: pit.west }, pitE: { value: pit.east }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tS,nS,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tS,nS,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; uniform float pitW[9], pitE[9]; vec3 gN; float gRain;
       vec3 ts(sampler2D t, vec2 u, float b){ return uArt > 0.001 ? mix(texture2D(t, u).rgb, texture2D(t, u, b).rgb, uArt * .9) : texture2D(t, u).rgb; }
       float cellRnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       // Granite slabs (size: depth, least length, variation in length), half a metre by about a metre in most streets, laid in rows with staggered joints, as in the streets of the old town.
       vec3 slabs(vec2 p, vec3 grain, vec3 size, out vec2 slope){ float row = floor(p.y / size.x), len = size.y + size.z * cellRnd(vec2(row, 3.)), x = p.x / len + cellRnd(vec2(row, 9.)); vec2 id = vec2(floor(x), row), q = vec2(fract(x) * len, fract(p.y / size.x) * size.x), d = min(q, vec2(len, size.x) - q); vec2 fw = fwidth(p); float px = max(fw.x, fw.y), wide = .007 + px * .5, j = (1. - smoothstep(wide * .5, wide * 1.5, min(d.x, d.y))) * min(1., .009 / wide);
         slope = (texture2D(nD, p / 1.1).xy * 2. - 1.) * .16; float tone = cellRnd(id), stain = texture2D(tD, p / 9.).g; return vec3(.29, .287, .278) * (.84 + .26 * tone) * mix(1., dot(grain, vec3(.333)), .35 * (1. - uArt * .75)) * (.88 + .3 * stain) * (1. - mix(.62, .26, uArt) * j); }`)
       .replace('#include <map_fragment>', `
+        ${PIT_GLSL}
         vec3 m = texture2D(cover, (vW - vec2(${B.x0}.,${B.z0}.)) / ${B.size}.).rgb; float e = clamp(fwidth(vW.x)+fwidth(vW.y), .06, .5);
         float macro = .72 + .56 * texture2D(tD, vW / 71.).g / ${mean.gravel} * .5;
         vec2 uA = vW / 3., uP = vW / 2.4, uG = vW / 2.6, uD = vW / 2.6;
@@ -360,7 +362,7 @@ function kerbs(scene, w, d, cover) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4b4a48'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2b2b2a'; x.lineWidth = 5; for (let i = -128; i < 256; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } x.beginPath(); x.arc(64, 64, 59, 0, 7); x.lineWidth = 9; x.strokeStyle = '#6a6864'; x.stroke(); const mt = new THREE.CanvasTexture(c); mt.colorSpace = THREE.SRGBColorSpace; const mg = new THREE.CircleGeometry(.33, 20); mg.rotateX(-Math.PI / 2); nearInstances(scene, mg, new THREE.MeshStandardMaterial({ map: mt, roughness: .5, metalness: .5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L2, 128, 60); return L1;
 }
 function street(scene, w, d, cover) {
-  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345 || x > 62 && x < 175 && z > -350 && z < -240 || x > 150 && x < 218 && z > -262 && z < -203 || x > 243 && x < 306 && z > -192 && z < -130 || x > 295 && x < 350 && z > -135 && z < -58 || x > 330 && x < 380 && z > -62 && z < 45), ground = pixels(cover); // openKerb: photographs show no bollards there
+  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Rúa Montero Ríos' && x > 370 && x < 389 && z > 60 && z < 78 || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345 || x > 62 && x < 175 && z > -350 && z < -240 || x > 150 && x < 218 && z > -262 && z < -203 || x > 243 && x < 306 && z > -192 && z < -130 || x > 295 && x < 350 && z > -135 && z < -58 || x > 330 && x < 380 && z > -62 && z < 45 || x > 366 && x < 389 && z > 62 && z < 104), ground = pixels(cover); // openKerb: photographs show no bollards there
   const std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .1 }), B = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); return g; }, Cy = (a, b, h, x, y, z) => { const g = new THREE.CylinderGeometry(a, b, h, 8); g.translate(x, y, z); return g; };
   const lamp = merged([[Cy(.05, .09, 4.4, 0, 2.2, 0), '#23282a'], [Cy(.16, .2, .5, 0, .25, 0), '#23282a'], [Cy(.03, .27, .2, 0, 4.95, 0), '#23282a']]);
   const bench = merged([[B(1.7, .06, .45, 0, .45, 0), '#7b5a3a'], [B(1.7, .4, .05, 0, .75, -.24), '#7b5a3a'], [B(.07, .45, .4, -.7, .22, 0), '#2a2d2e'], [B(.07, .45, .4, .7, .22, 0), '#2a2d2e']]);
@@ -418,8 +420,8 @@ export async function buildCity(scene, w, d, step) {
   scene.add(draft.real); await step('Streets'); const cover = terrain(scene, w, d);
   await step('Stone and glass'); const mats = makeMaterials(); mats.granite = granite(); const bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
-  await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); const frontStyle = fronts(scene, w);
+  await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); const frontStyle = fronts(scene, w), openRamp = carPark(scene, w);
   await step('Trees'); const treeStyle = trees(scene, w, d, cover), greenStyle = evergreens(scene, w, d), setArt = on => { treeStyle(on); greenStyle(on); frontStyle(on); }; const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
-  const cd = pixels(cover);
+  openRamp(); const cd = pixels(cover);
   return { cover, mats, stats, lod, fc, setArt, draft, setDraft: on => setDraft(on, scene, bt, w), isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };
 }
