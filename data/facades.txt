@@ -4,11 +4,11 @@
 77 sG ss gg gg gg
 78 cG s BW BW mm
 87 GG sds www bbb GGG GGG
-71 wG ss bbb bbb
+71 wG @11.1 ss bbb bbb
 88 GG AA bb bb
 6664 wG @8.3 wwwwwwwwww wwwwwwwwww
 6723 GG s bb gg
-6752 GG dsds wwww bbbb
+6752 GG @10.2 dsds wwww bbbb
 6753 GG sdss wwww wwww GGG GGG
 6760 nG ss gww gww gww
 6761 wG ss GG GG GG
@@ -84,7 +84,7 @@
 6704 gG rd ww ww
 6749 cG rs ww ww
 6751 wG dds wwg wwg wwb
-6777 wG dd www www bbb
+6777 wG @11.8 dd www www bbb
 6802 cG s mm mm mm
 6806 GG ds bb bb
 6822 nG ss bb gb
