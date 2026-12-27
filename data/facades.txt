@@ -190,9 +190,9 @@
 2984 oG s bb bb
 3005 wG ss ggb ggb ggb
 3024 wG ss bb bb bb
-3070 sG ss Gb Gg
+3070 wG @12.7 ^sw ss bbb www
 3083 cG ss wwg wwg
-3086 sG ss Gm Gm Gm
+3086 sG @21.1 ^sw ss www www www www
 3093 sG ss GWG GWG WWW
 3104 oG ss Gm Gm
 3106 kG ss BB BB BB
@@ -285,7 +285,7 @@
 2383 nG ss mm mm mm
 2731 sG ds GG GG
 2806 cG s mm mm
-3075 yG ddd bbbbb bbbbb
+3075 sG @12.9 ^w ss bbbb bbbb
 3442 wR d l
 3449 wG @16.2 ss ww ww ww
 4184 cG ss WG WG WG
@@ -490,3 +490,5 @@
 3090 bG @7.0 s . .
 7908 bG @17.2 ds bbb bbb bbb
 7909 RG @13 . . .
+3073 sG @13.0 ^w ss bbbb bbbb
+3091 wG @22.3 ^sw ss wbbw wbbw wbbw wbbw wbbw
