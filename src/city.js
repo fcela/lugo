@@ -236,7 +236,7 @@ function passageLining(bt, w, d) {
 
 function romanWall(bt, w, d) {
   const area = r => { let s = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length; s += r[i] * r[j + 1] - r[j] * r[i + 1]; } return s; };
-  const onGate = (x, z) => d.gates.some(g => { const dx = x - g.x, dz = z - g.z, u = -dx * g.vz + dz * g.vx, v = dx * g.vx + dz * g.vz; return Math.abs(u) < g.w / 2 + d.wall.pier + .05 && Math.abs(v) < g.d / 2 + .6; });
+  const onGate = (x, z) => d.gates.some(g => { const dx = x - g.x, dz = z - g.z, u = -dx * g.vz + dz * g.vx, v = dx * g.vx + dz * g.vz; return Math.abs(u) < g.w / 2 + d.wall.pier + .05 && Math.abs(v) < g.d / 2 + (g.name === 'Porta Miñá' ? 0 : .6); });
   for (const poly of d.wall.polys) {
     const rings = poly.map((r, k) => { // orient and subdivide
       let q = []; for (let i = 0; i < r.length; i += 2) q.push([r[i], r[i + 1]]); if ((area(r) > 0) !== (k === 0)) q.reverse();
@@ -250,14 +250,14 @@ function romanWall(bt, w, d) {
         const a = q[i], b = q[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .02) continue; const u0 = run / 5, u1 = (run += L) / 5;
         const ta = w.wallTop(...a), tb = w.wallTop(...b), ga = w.terrain(...a) - .5, gb = w.terrain(...b) - .5, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, gate = onGate(mx, mz);
         const ramp = w.rampSegs.some(r => { const e = r.pts.at(-1), f = r.pts.at(-2); return Math.min(Math.hypot(e[0] - mx, e[1] - mz), Math.hypot((e[0] + f[0]) / 2 - mx, (e[1] + f[1]) / 2 - mz)) < r.w / 2 + .6; }); // opening where stairs or a ramp arrive
-        const pedro = d.gates.some(g => g.name === 'Porta de San Pedro' && Math.hypot(mx - g.x, mz - g.z) < 14);
+        const pedro = d.gates.some(g => g.name === 'Porta de San Pedro' && Math.hypot(mx - g.x, mz - g.z) < 14), mina = d.gates.some(g => g.name === 'Porta Miñá' && Math.hypot(mx - g.x, mz - g.z) < 17.5 && mz > 117.9);
         const ph = gate || ramp ? 0 : w.insideWall(mx + nor[i][0] * 2, mz + nor[i][1] * 2) ? .55 : 1.05;
-        const outer = !gate && ph > .9, k = outer ? pedro ? .3 : .7 : 0, fa = [a[0] + (a[0] - inn[i][0]) * k, a[1] + (a[1] - inn[i][1]) * k], j = (i + 1) % n, fb = [b[0] + (b[0] - inn[j][0]) * k, b[1] + (b[1] - inn[j][1]) * k];
+        const outer = !gate && ph > .9, k = outer ? pedro || mina ? .3 : .7 : 0, fa = [a[0] + (a[0] - inn[i][0]) * k, a[1] + (a[1] - inn[i][1]) * k], j = (i + 1) % n, fb = [b[0] + (b[0] - inn[j][0]) * k, b[1] + (b[1] - inn[j][1]) * k];
         const face = outer && d.gates.some(g => { const dx = mx - g.x, dz = mz - g.z, side = -dx * g.vz + dz * g.vx; return g.name === 'Porta de Santiago' && Math.hypot(dx, dz) < 19 && side > 0; }) ? 'ashlar' : 'wall';
-        if (outer && pedro) { // smooth granite towers with a darker slate rim
-          const rim = 1.1, mix = (p, q, y0, y1, y) => { const t = (y - y0) / (y1 - y0); return [p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t]; }, ya = ta + ph - rim, yb = tb + ph - rim, u = [run - L, run], g = bt.get('granite', ...a), r = bt.get('wall', ...a), A = mix(fa, a, ga, ta + ph, ya), Q = mix(fb, b, gb, tb + ph, yb), uv = (s, y) => [s / TILE[0], (y - 440) / TILE[1]];
+        if (outer && (pedro || mina)) { // San Pedro: granite towers with a darker slate rim. Miñá: granite blocks below, thin slate above
+          const blocks = mx < -252 ? 5.4 : 4.3, rim = pedro ? 1.1 : Math.min(ta - ga, tb - gb) + ph - .5 - blocks, mix = (p, q, y0, y1, y) => { const t = (y - y0) / (y1 - y0); return [p[0] + (q[0] - p[0]) * t, y, p[1] + (q[1] - p[1]) * t]; }, ya = ta + ph - rim, yb = tb + ph - rim, u = [run - L, run], g = bt.get(pedro ? 'granite' : 'blocks', ...a), r = bt.get('wall', ...a), A = mix(fa, a, ga, ta + ph, ya), Q = mix(fb, b, gb, tb + ph, yb), uv = (s, y) => [s / TILE[0], (y - 440) / TILE[1]];
           bt.tri(g, [fa[0], ga, fa[1], .8], A, Q, uv(u[0], ga), uv(u[0], ya), uv(u[1], yb), WHITE); bt.tri(g, [fa[0], ga, fa[1], .8], Q, [fb[0], gb, fb[1], .8], uv(u[0], ga), uv(u[1], yb), uv(u[1], gb), WHITE);
-          const dark = [.72, .7, .67], T = [a[0], ta + ph, a[1]], U = [b[0], tb + ph, b[1]]; bt.tri(r, A, T, U, [u0, 0], [u0, rim / 5], [u1, rim / 5], dark); bt.tri(r, A, U, Q, [u0, 0], [u1, rim / 5], [u1, 0], dark);
+          const dark = pedro ? [.72, .7, .67] : [.34, .335, .31], T = [a[0], ta + ph, a[1]], U = [b[0], tb + ph, b[1]]; bt.tri(r, A, T, U, [u0, 0], [u0, rim / 5], [u1, rim / 5], dark); bt.tri(r, A, U, Q, [u0, 0], [u1, rim / 5], [u1, 0], dark);
         } else { const bb = bt.get(face, ...a), A = [fa[0], ga, fa[1], .62], Bq = [fb[0], gb, fb[1], .62], C = [b[0], tb + ph, b[1]], D = [a[0], ta + ph, a[1]], v1 = (ta + ph - ga) / 5; bt.tri(bb, A, D, C, [u0, 0], [u0, v1], [u1, v1], WHITE); bt.tri(bb, A, C, Bq, [u0, 0], [u1, v1], [u1, 0], WHITE); }
         ends[i] = ph && [a, inn[i], ta, b, inn[(i + 1) % n], tb, ph, u0];
         if (!ph) continue; const c = inn[i], e = inn[(i + 1) % n];
@@ -284,12 +284,12 @@ function romanWall(bt, w, d) {
 }
 // The ten gates: a granite arch through the wall, ringed with voussoirs, carrying the walk on top between two parapets.
 function gates(scene, w, d, mats) {
-  const pale = mats.granite.clone(); pale.vertexColors = false; pale.side = THREE.DoubleSide; for (const k of ['map', 'bumpMap']) { pale[k] = pale[k].clone(); pale[k].repeat.set(1 / TILE[0], 1 / TILE[1]); } const pales = [], irons = [];
+  const own = source => { const m = source.clone(); m.vertexColors = false; m.side = THREE.DoubleSide; for (const k of ['map', 'bumpMap']) { m[k] = m[k].clone(); m[k].repeat.set(1 / TILE[0], 1 / TILE[1]); } return m; }, pale = own(mats.granite), old = own(mats.blocks), olds = []; const pales = [], irons = [];
   const mat = surface('ashlar', { vertexColors: false, side: THREE.DoubleSide }), floor = surface('gravel', { vertexColors: false }), stones = [], decks = [], slates = [];
   for (const g of d.gates) {
-    const pedro = g.name === 'Porta de San Pedro', y0 = w.terrain(g.x, g.z), W = g.w / 2, P = W + d.wall.pier, D = g.d, rise = Math.min(W, g.h * .55), sp = g.h - rise, end = x => w.wallTop(g.x + g.vz * x, g.z - g.vx * x) - y0, tl = end(-P), tr = end(P); // local x runs along the wall, z through it
+    const pedro = g.name === 'Porta de San Pedro' || g.name === 'Porta Miñá', y0 = w.terrain(g.x, g.z), W = g.w / 2, P = W + d.wall.pier, D = g.d, rise = Math.min(W, g.h * .55), sp = g.h - rise, end = x => w.wallTop(g.x + g.vz * x, g.z - g.vx * x) - y0, tl = end(-P), tr = end(P); // local x runs along the wall, z through it
     const m4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(g.vz, 0, -g.vx), new THREE.Vector3(0, 1, 0), new THREE.Vector3(g.vx, 0, g.vz)).setPosition(g.x, y0, g.z);
-    const add = (geo, list = pedro ? pales : stones) => { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let k = 0; k < p.count; k++) { const a = Math.abs(n.getX(k)), b = Math.abs(n.getY(k)), c = Math.abs(n.getZ(k)); c >= a && c >= b ? u.setXY(k, p.getX(k), p.getY(k)) : a >= b ? u.setXY(k, p.getZ(k), p.getY(k)) : u.setXY(k, p.getX(k), p.getZ(k)); } geo.applyMatrix4(m4); list.push(geo); };
+    const add = (geo, list = g.name === 'Porta Miñá' ? olds : pedro ? pales : stones) => { geo = geo.index ? geo.toNonIndexed() : geo; const p = geo.attributes.position, n = geo.attributes.normal, u = geo.attributes.uv; for (let k = 0; k < p.count; k++) { const a = Math.abs(n.getX(k)), b = Math.abs(n.getY(k)), c = Math.abs(n.getZ(k)); c >= a && c >= b ? u.setXY(k, p.getX(k), p.getY(k)) : a >= b ? u.setXY(k, p.getZ(k), p.getY(k)) : u.setXY(k, p.getX(k), p.getZ(k)); } geo.applyMatrix4(m4); list.push(geo); };
     const slab = (pts, z0, z1, list) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(...p))); add(new THREE.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false }).translate(0, 0, z0), list); }, arc = (a, k = 0) => [Math.cos(a) * (W + k), sp + Math.sin(a) * (rise + k)];
     const hole = []; for (let i = 0; i <= 28; i++) hole.push(arc(Math.PI * (1 - i / 28)));
     slab([[-P, -1.5], [-W, -1.5], ...hole, [W, -1.5], [P, -1.5], [P, tr - .04], [-P, tl - .04]], -D / 2, D / 2);
@@ -304,7 +304,7 @@ function gates(scene, w, d, mats) {
       const z = e * D / 2; slab([[-P, tl - .35], [P, tr - .35], [P, tr], [-P, tl]], z - .3, z + .28); for (let x = -P; x <= P; x += .13) add(new THREE.BoxGeometry(.025, 1.15, .025).translate(x, (tl + tr) / 2 + .575, z), irons); for (const h of [.1, .95, 1.15]) add(new THREE.BoxGeometry(2 * P, .045, .05).translate(0, (tl + tr) / 2 + h, z), irons); continue; }
       const h = w.insideWall(g.x + g.vx * e * (D / 2 + 2), g.z + g.vz * e * (D / 2 + 2)) ? .55 : 1.05, z = e * (D / 2 - .2); slab([[-P, tl - .3], [P, tr - .3], [P, tr - .02], [-P, tl - .02]], e * D / 2 - .2, e * D / 2 + .2); slab([[-P, tl], [P, tr], [P, tr + h], [-P, tl + h]], z - .22, z + .22); slab([[-P, tl + h], [P, tr + h], [P, tr + h + .12], [-P, tl + h + .12]], z - .29, z + .29); } // string course, parapet, coping
   }
-  for (const [l, m] of [[stones, mat], [decks, floor], [slates, surface('wall', { vertexColors: false })], [pales, pale], [irons, new THREE.MeshStandardMaterial({ color: '#23272a', roughness: .6, metalness: .3 })]]) { if (!l.length) continue; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; scene.add(o); }
+  for (const [l, m] of [[stones, mat], [decks, floor], [slates, surface('wall', { vertexColors: false })], [pales, pale], [olds, old], [irons, new THREE.MeshStandardMaterial({ color: '#23272a', roughness: .6, metalness: .3 })]]) { if (!l.length) continue; const o = new THREE.Mesh(mergeGeometries(l), m); o.castShadow = o.receiveShadow = true; scene.add(o); }
 }
 let coverPixels; const pixels = c => coverPixels ??= c.getContext('2d').getImageData(0, 0, c.width, c.height).data; // read once, shared by trees, kerbs and streets
 export function instances(scene, geo, mat, list, shadow = true) { // list of [x,y,z,rot,scale,colour?], split into tiles for culling
@@ -362,7 +362,7 @@ function kerbs(scene, w, d, cover) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4b4a48'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2b2b2a'; x.lineWidth = 5; for (let i = -128; i < 256; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } x.beginPath(); x.arc(64, 64, 59, 0, 7); x.lineWidth = 9; x.strokeStyle = '#6a6864'; x.stroke(); const mt = new THREE.CanvasTexture(c); mt.colorSpace = THREE.SRGBColorSpace; const mg = new THREE.CircleGeometry(.33, 20); mg.rotateX(-Math.PI / 2); nearInstances(scene, mg, new THREE.MeshStandardMaterial({ map: mt, roughness: .5, metalness: .5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L2, 128, 60); return L1;
 }
 function street(scene, w, d, cover) {
-  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Rúa Montero Ríos' && x > 370 && x < 389 && z > 60 && z < 78 || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345 || x > 62 && x < 175 && z > -350 && z < -240 || x > 150 && x < 218 && z > -262 && z < -203 || x > 243 && x < 306 && z > -192 && z < -130 || x > 295 && x < 350 && z > -135 && z < -58 || x > 330 && x < 380 && z > -62 && z < 45 || x > 366 && x < 389 && z > 62 && z < 104), ground = pixels(cover); // openKerb: photographs show no bollards there
+  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Rúa Montero Ríos' && x > 370 && x < 389 && z > 60 && z < 78 || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345 || x > 62 && x < 175 && z > -350 && z < -240 || x > 150 && x < 218 && z > -262 && z < -203 || x > 243 && x < 306 && z > -192 && z < -130 || x > 295 && x < 350 && z > -135 && z < -58 || x > 330 && x < 380 && z > -62 && z < 45 || x > 366 && x < 389 && z > 62 && z < 104 || x > -290 && x < -236 && z > 98 && z < 168) || r.n === 'Rúa do Carme' && x > -285, ground = pixels(cover); // openKerb: photographs show no bollards there
   const std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .1 }), B = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); return g; }, Cy = (a, b, h, x, y, z) => { const g = new THREE.CylinderGeometry(a, b, h, 8); g.translate(x, y, z); return g; };
   const lamp = merged([[Cy(.05, .09, 4.4, 0, 2.2, 0), '#23282a'], [Cy(.16, .2, .5, 0, .25, 0), '#23282a'], [Cy(.03, .27, .2, 0, 4.95, 0), '#23282a']]);
   const bench = merged([[B(1.7, .06, .45, 0, .45, 0), '#7b5a3a'], [B(1.7, .4, .05, 0, .75, -.24), '#7b5a3a'], [B(.07, .45, .4, -.7, .22, 0), '#2a2d2e'], [B(.07, .45, .4, .7, .22, 0), '#2a2d2e']]);
@@ -418,7 +418,7 @@ function street(scene, w, d, cover) {
 }
 export async function buildCity(scene, w, d, step) {
   scene.add(draft.real); await step('Streets'); const cover = terrain(scene, w, d);
-  await step('Stone and glass'); const mats = makeMaterials(); mats.granite = granite(); const bt = new Batch(mats), fc = new Facade(scene, w);
+  await step('Stone and glass'); const mats = makeMaterials(); mats.granite = granite(); mats.blocks = granite({}, true); const bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
   await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); const frontStyle = fronts(scene, w), openRamp = carPark(scene, w);
   await step('Trees'); const treeStyle = trees(scene, w, d, cover), greenStyle = evergreens(scene, w, d), setArt = on => { treeStyle(on); greenStyle(on); frontStyle(on); }; const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
