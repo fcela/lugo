@@ -280,6 +280,8 @@ for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings)
   const c = world.buildings.find(b => Math.hypot(b.r[0][0] - 203.1, b.r[0][1] - 332.2) < .2), e = world.buildings.find(b => Math.hypot(b.r[0][0] - 204.7, b.r[0][1] - 323.4) < .2); if (!c || !e) throw new Error('old prison not found'); c.own = e.own = 1; }
 // Overhangs the map does not mark, measured on photographs: first corner, height at which they begin.
 for (const [x, z, up] of [[72, 323.1, 6.9], [424.2, 197.3, 5.6]]) { const b = world.buildings.find(b => Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('overhang not found'); b.up = up; }
+// The old stone house on the Ronda stands forward of its neighbours over its whole width, measured on photographs; the map has only the balcony there.
+{ const b = world.buildings.find(b => Math.hypot(b.r[0][0] + 51.9, b.r[0][1] - 345.3) < .2); if (!b) throw new Error('stone house on the Ronda not found'); b.r[0].splice(2, 12, -50.6, 332.6, -50.4, 331.3, -42.5, 330.6); }
 // Rúa do Bispo Aguirre: the walking line runs in the clear lane west of the benches, and a tree stands in the hollow of each bench (see src/aguirre.js).
 { const at = (s, t) => [r1(65.2 + .278 * s + .961 * t), r1(312.75 + .961 * s - .278 * t)], r = world.roads.find(r => r.n === 'Rúa do Bispo Aguirre' && r.p.some((x, i) => i % 2 === 0 && Math.hypot(x - 63.1, r.p[i + 1] - 304) < .3) && r.p.some((x, i) => i % 2 === 0 && r.p[i + 1] > 400)); if (!r) throw new Error('Rúa do Bispo Aguirre not found');
   const i = r.p.findIndex((x, i) => i % 2 === 0 && Math.hypot(x - 63.1, r.p[i + 1] - 304) < .3), mid = [at(84, -2.3), at(-3, -2.3)]; r.p.splice(i, 0, ...(i && r.p[1] > r.p[i + 1] ? mid : mid.reverse()).flat()); r.e = [7, 8.4];

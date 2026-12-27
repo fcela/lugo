@@ -29,8 +29,8 @@
 7275 GG sss bbb bbb
 7292 GG ss bb bb
 # Inside the walls and beside them
-59 cG drs ww ww
-64 wG s ww ww
+59 gG @11.9 ^ns drs ww ww
+64 gG @12 ^ns s ww ww
 83 nG @15.8 sl bb bb
 112 GG sl ww ww
 134 yG dd ww bb
@@ -208,8 +208,8 @@
 3319 sB ss MM MM MM
 3321 DG ss MMM MMM
 3323 sG ss MM MM MM
-3346 wG ss WBW WBW
-3347 wG ss GW GW GW
+3346 gG @17.6 ss wwg wwg wwg
+3347 sG @17.2 ss ww ww ww
 3352 yG ss GW GW GW
 3359 GG ll gg
 3513 nG ss W W
@@ -463,3 +463,11 @@
 133 ww @9 dw ww
 144 cG @9 www www
 137 ww @6.8 dw ww
+3343 GG @15.7 ^n ddd www www
+3345 wG @16.3 ^ns ss gg gg gg
+6729 wG @7.4 ^ne dd ww
+6682 GG @13.6 ^ne ss wwww wwww wwww
+6746 wG @14.6 ^ns ds ww ww ww
+6691 gG @14.6 ^ns ss www www www
+7872 RR @10.6 ^s d ww ww
+6792 RR @10.6 ^s d ww ww

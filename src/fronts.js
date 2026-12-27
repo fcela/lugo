@@ -19,7 +19,7 @@ function frame(f, w) {
   return { W, H, L, corners, dir, at, mx: L / W, my: f.height / H };
 }
 // The wall as a grid of cells, each at its own depth. `uv` gives the texture position, `mat` the material's name.
-function wall(F, rects, uv, mat, cuts = []) { // cuts: heights where the wall changes material
+function wall(F, rects, uv, mat, cuts = [], deep = false) { // cuts: heights where the wall changes material; deep: the texture runs on round the sides of a recess, where a photo repeats its edge
   const out = {}, us = sorted([0, F.W, ...F.corners, ...rects.flatMap(r => [r[0], r[2]])]), vs = sorted([0, F.H, ...cuts, ...rects.flatMap(r => [r[1], r[3]])]);
   const cell = (i, j) => { const u = (us[i] + us[i + 1]) / 2, v = (vs[j] + vs[j + 1]) / 2; return rects.find(r => u > r[0] && u < r[2] && v > r[1] && v < r[3]); }, depth = (i, j) => cell(i, j)?.[4] || 0;
   const quad = (m, p, n, t) => { const g = out[m] ??= { P: [], N: [], U: [] }; for (const i of [0, 1, 2, 0, 2, 3]) { g.P.push(...p[i]); g.N.push(...n); g.U.push(...uv(...t[i])); } };
@@ -27,8 +27,8 @@ function wall(F, rects, uv, mat, cuts = []) { // cuts: heights where the wall ch
     const [a, b, c, e] = [us[i], us[i + 1], vs[j], vs[j + 1]], s = (a + b) / 2, D = depth(i, j), [, dx, dz] = F.dir(s), P = (u, v, d) => F.at(u, v, d, s), m = mat(s, (c + e) / 2, cell(i, j));
     quad(m, [P(a, e, D), P(b, e, D), P(b, c, D), P(a, c, D)], [-dz, 0, dx], [[a, e], [b, e], [b, c], [a, c]]);
     // the sides of a recess or slab take the colour just outside or inside the edge
-    if (i) { const E = depth(i - 1, j), u = a + (E > D ? -3 : 3); if (E !== D) quad(mat(a + (E > D ? -.1 : .1), (c + e) / 2, null), [P(a, e, E), P(a, e, D), P(a, c, D), P(a, c, E)], E > D ? [dx, 0, dz] : [-dx, 0, -dz], [[u, e], [u, e], [u, c], [u, c]]); }
-    if (j) { const E = depth(i, j - 1), v = c + (E > D ? -3 : 3); if (E !== D) quad(mat(s, c + (E > D ? -.1 : .1), null), [P(a, c, D), P(b, c, D), P(b, c, E), P(a, c, E)], [0, E > D ? -1 : 1, 0], [[a, v], [b, v], [b, v], [a, v]]); }
+    if (i) { const E = depth(i - 1, j), u = a + (E > D ? -3 : 3); const r = deep ? (D - E) / F.mx : 0; if (E !== D) quad(mat(a + (E > D ? -.1 : .1), (c + e) / 2, null), [P(a, e, E), P(a, e, D), P(a, c, D), P(a, c, E)], E > D ? [dx, 0, dz] : [-dx, 0, -dz], [[u, e], [u + r, e], [u + r, c], [u, c]]); }
+    if (j) { const E = depth(i, j - 1), v = c + (E > D ? -3 : 3); const r = deep ? (D - E) / F.my : 0; if (E !== D) quad(mat(s, c + (E > D ? -.1 : .1), null), [P(a, c, D), P(b, c, D), P(b, c, E), P(a, c, E)], [0, E > D ? -1 : 1, 0], [[a, v], [b, v], [b, v + r], [a, v + r]]); }
   }
   return Object.entries(out).map(([m, { P, N, U }]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return [m, g]; });
 }
@@ -64,7 +64,7 @@ function model(f, F) {
     const w = (x1 - x0) * mx, h = (y1 - y0) * my, t = document.createElement('canvas'); t.width = Math.min(1024, Math.round(w * 110)); t.height = Math.round(t.width * h / w); const g = t.getContext('2d'); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${o.font ?? 'bold'} ${t.height * .8}px ${o.face ?? 'Georgia, serif'}`; g.fillText(o.s, t.width / 2, t.height * .54, t.width);
     const s = (x0 + x1) / 2, [, dx, dz] = F.dir(s), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(t), alphaTest: .35, roughness: .7 })); q.material.map.colorSpace = THREE.SRGBColorSpace; q.material.map.anisotropy = 8; q.rotation.y = Math.atan2(-dz, dx); q.position.set(...F.at(s, (y0 + y1) / 2, o.depth ?? .02)); return q; });
   const tone = v => M.walls.find(q => v < q[0])?.[1] ?? M.walls.at(-1)[1];
-  for (const [m, g] of wall(F, rects, (u, v) => [u * mx, -v * my], (u, v) => tone(v), M.walls.map(q => q[0]).filter(v => v < F.H))) add(m, g);
+  for (const [m, g] of wall(F, rects, (u, v) => [u * mx, -v * my], (u, v) => tone(v), M.walls.map(q => q[0]).filter(v => v < F.H), true)) add(m, g);
   const G = new THREE.Group(); if (signs.length) G.add(...signs); for (const [m, gs] of Object.entries(parts)) { const q = new THREE.Mesh(mergeGeometries(gs), paint(m)); q.castShadow = q.receiveShadow = true; G.add(q); } return G;
 }
 export function fronts(scene, w) {
