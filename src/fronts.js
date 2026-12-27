@@ -1,27 +1,65 @@
-// Building fronts made from street photographs (Panoramax, CC BY-SA 4.0): the straightened photo on the wall's outline, with windows and doors set back and balcony slabs set forward.
+// Building fronts measured on street photographs (Panoramax, CC BY-SA 4.0). Each front is made twice from the same measurements:
+// the photorealistic style shows the straightened photo, with windows and doors set back and balcony slabs set forward;
+// the artistic style shows a model in the game's own materials, with every opening where the photo has it.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surface } from './assets.js';
 import list from '../data/fronts.json';
 const near = (a, x, z) => Math.hypot(a[0] - x, a[1] - z) < .35;
-// Is this wall, from (ax, az) to (bx, bz), covered by a photographed front?
+// Is this wall, from (ax, az) to (bx, bz), covered by a measured front?
 export const photographed = (ax, az, bx, bz) => list.some(({ line: l }) => l.some((p, i) => i && (near(l[i - 1], ax, az) && near(p, bx, bz) || near(l[i - 1], bx, bz) && near(p, ax, az))));
-export function fronts(scene, w) {
-  for (const f of list) {
-    const l = f.line, len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
-    const [W, H] = f.size, L = len.at(-1), ground = Math.min(...l.map(p => w.terrain(...p))), top = f.top ?? ground + f.height, P = [], U = [], N = [];
-    const sorted = a => [...new Set(a)].sort((p, q) => p - q), us = sorted([0, W, ...len.map(v => v / L * W), ...f.relief.flatMap(r => [r[0], r[2]])]), vs = sorted([0, H, ...f.relief.flatMap(r => [r[1], r[3]])]);
-    const depth = (i, j) => { const u = (us[i] + us[i + 1]) / 2, v = (vs[j] + vs[j + 1]) / 2; for (const r of f.relief) if (u > r[0] && u < r[2] && v > r[1] && v < r[3]) return r[4]; return 0; };
-    // a point of the photo, d metres in front of the wall; `s` picks the stretch of wall it belongs to
-    const at = (u, v, d, s) => { const t = u / W * L; let k = 1; while (k < l.length - 1 && len[k] < s / W * L) k++; const a = l[k - 1], b = l[k], e = len[k] - len[k - 1], c = (t - len[k - 1]) / e, dx = (b[0] - a[0]) / e, dz = (b[1] - a[1]) / e; return [a[0] + dx * e * c - dz * (d + .3), top - v / H * f.height, a[1] + dz * e * c + dx * (d + .3), -dz, dx, dx, dz]; };
-    const quad = (a, b, c, d, n, uv) => { for (const i of [0, 1, 2, 0, 2, 3]) { const p = [a, b, c, d][i]; P.push(p[0], p[1], p[2]); N.push(...n); U.push(uv[i][0] / W, 1 - uv[i][1] / H); } };
-    for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) {
-      const s = (us[i] + us[i + 1]) / 2, D = depth(i, j), [a, b, c, e] = [at(us[i], vs[j + 1], D, s), at(us[i + 1], vs[j + 1], D, s), at(us[i + 1], vs[j], D, s), at(us[i], vs[j], D, s)], q = [[us[i], vs[j + 1]], [us[i + 1], vs[j + 1]], [us[i + 1], vs[j]], [us[i], vs[j]]];
-      quad(a, b, c, e, [a[3], 0, a[4]], q);
-      // the sides of a recess or slab take the photo's colour just outside or inside the edge
-      if (i) { const E = depth(i - 1, j), u = us[i] + (E > D ? -3 : 3); if (E !== D) quad(at(us[i], vs[j + 1], E, s), a, e, at(us[i], vs[j], E, s), E > D ? [a[5], 0, a[6]] : [-a[5], 0, -a[6]], [[u, vs[j + 1]], [u, vs[j + 1]], [u, vs[j]], [u, vs[j]]]); }
-      if (j) { const E = depth(i, j - 1), v = vs[j] + (E > D ? -3 : 3); if (E !== D) quad(e, c, at(us[i + 1], vs[j], E, s), at(us[i], vs[j], E, s), [0, E > D ? -1 : 1, 0], [[us[i], v], [us[i + 1], v], [us[i + 1], v], [us[i], v]]); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
-    const map = new THREE.TextureLoader().load('fronts/' + f.file); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .85, side: THREE.DoubleSide, color: new THREE.Color().setScalar(f.light ?? 1) })); m.castShadow = m.receiveShadow = true; m.name = 'front ' + f.file; scene.add(m);
+const sorted = a => [...new Set(a)].sort((p, q) => p - q);
+// Places points of a front: u to the right and v down in photo pixels, d metres in front of the wall.
+function frame(f, w) {
+  const l = f.line, len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+  const [W, H] = f.size, L = len.at(-1), top = Math.min(...l.map(p => w.terrain(...p))) + f.height, corners = len.map(v => v / L * W);
+  const dir = s => { let k = 1; while (k < l.length - 1 && corners[k] < s) k++; const a = l[k - 1], b = l[k], e = len[k] - len[k - 1]; return [a, (b[0] - a[0]) / e, (b[1] - a[1]) / e, len[k - 1]]; }; // the stretch of wall that `s` lies on
+  const at = (u, v, d, s = u) => { const [a, dx, dz, o] = dir(s), t = u / W * L - o; return [a[0] + dx * t - dz * (d + .3), top - v / H * f.height, a[1] + dz * t + dx * (d + .3)]; };
+  return { W, H, L, corners, dir, at, mx: L / W, my: f.height / H };
+}
+// The wall as a grid of cells, each at its own depth. `uv` gives the texture position, `mat` the material's name.
+function wall(F, rects, uv, mat, cuts = []) { // cuts: heights where the wall changes material
+  const out = {}, us = sorted([0, F.W, ...F.corners, ...rects.flatMap(r => [r[0], r[2]])]), vs = sorted([0, F.H, ...cuts, ...rects.flatMap(r => [r[1], r[3]])]);
+  const cell = (i, j) => { const u = (us[i] + us[i + 1]) / 2, v = (vs[j] + vs[j + 1]) / 2; return rects.find(r => u > r[0] && u < r[2] && v > r[1] && v < r[3]); }, depth = (i, j) => cell(i, j)?.[4] || 0;
+  const quad = (m, p, n, t) => { const g = out[m] ??= { P: [], N: [], U: [] }; for (const i of [0, 1, 2, 0, 2, 3]) { g.P.push(...p[i]); g.N.push(...n); g.U.push(...uv(...t[i])); } };
+  for (let i = 0; i < us.length - 1; i++) for (let j = 0; j < vs.length - 1; j++) {
+    const [a, b, c, e] = [us[i], us[i + 1], vs[j], vs[j + 1]], s = (a + b) / 2, D = depth(i, j), [, dx, dz] = F.dir(s), P = (u, v, d) => F.at(u, v, d, s), m = mat(s, (c + e) / 2, cell(i, j));
+    quad(m, [P(a, e, D), P(b, e, D), P(b, c, D), P(a, c, D)], [-dz, 0, dx], [[a, e], [b, e], [b, c], [a, c]]);
+    // the sides of a recess or slab take the colour just outside or inside the edge
+    if (i) { const E = depth(i - 1, j), u = a + (E > D ? -3 : 3); if (E !== D) quad(mat(a + (E > D ? -.1 : .1), (c + e) / 2, null), [P(a, e, E), P(a, e, D), P(a, c, D), P(a, c, E)], E > D ? [dx, 0, dz] : [-dx, 0, -dz], [[u, e], [u, e], [u, c], [u, c]]); }
+    if (j) { const E = depth(i, j - 1), v = c + (E > D ? -3 : 3); if (E !== D) quad(mat(s, c + (E > D ? -.1 : .1), null), [P(a, c, D), P(b, c, D), P(b, c, E), P(a, c, E)], [0, E > D ? -1 : 1, 0], [[a, v], [b, v], [b, v], [a, v]]); }
   }
+  return Object.entries(out).map(([m, { P, N, U }]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return [m, g]; });
+}
+const mats = new Map(), paint = name => { // 'ashlar#d8d0c0' is a surface with a tint, '#2b5fa8' plain paint
+  if (!mats.has(name)) { const [s, c] = name.split('#'); mats.set(name, s ? surface(s, { vertexColors: false, tint: '#' + c, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ color: '#' + c, roughness: .6, side: THREE.DoubleSide })); } return mats.get(name); };
+function model(f, F) {
+  const { mx, my } = F, M = f.model, parts = {}, add = (m, g) => (parts[m] ??= []).push(g.index ? g.toNonIndexed() : g);
+  // a box between two photo points, from d0 to d1 metres in front of the wall
+  const box = (m, u0, v0, u1, v1, d0, d1) => { const s = (u0 + u1) / 2, [, dx, dz] = F.dir(s), g = new THREE.BoxGeometry((u1 - u0) * mx, (v1 - v0) * my, d1 - d0), p = F.at(s, (v0 + v1) / 2, (d0 + d1) / 2); g.rotateY(Math.atan2(-dz, dx)); g.translate(...p); add(m, g); };
+  const X = m => m / mx, Y = m => m / my, glass = '#33424d', rects = [];
+  const surround = (c, x0, y0, x1, y1, sill) => { const a = X(.16), b = Y(.18); box(c, x0 - a, y0 - b, x1 + a, y0, 0, .05); box(c, x0 - a, y0, x0, y1, 0, .05); box(c, x1, y0, x1 + a, y1, 0, .05); if (sill) box(c, x0 - a * 1.4, y1, x1 + a * 1.4, y1 + Y(.13), 0, .12); };
+  const sash = (c, x0, y0, x1, y1, leaves, bars, d) => { const a = X(.07), b = Y(.07); box(glass, x0, y0, x1, y1, d, d + .02); for (const [p, q] of [[x0, x0 + a], [x1 - a, x1]]) box(c, p, y0, q, y1, d, d + .07); for (const [p, q] of [[y0, y0 + b], [y1 - b, y1]]) box(c, x0, p, x1, q, d, d + .07); for (let i = 1; i < leaves; i++) { const x = x0 + (x1 - x0) * i / leaves; box(c, x - a * .7, y0, x + a * .7, y1, d, d + .08); } for (let i = 1; i <= bars; i++) { const y = y0 + (y1 - y0) * i / (bars + 1); box(c, x0, y - b * .25, x1, y + b * .25, d, d + .05); } };
+  for (const [kind, x0, y0, x1, y1, c, o = {}] of M.items) {
+    if (kind === 'win') { rects.push([x0, y0, x1, y1, -.22]); if (o.frame) surround(o.frame, x0, y0, x1, y1, o.sill); sash(c, x0, y0, x1, y1, o.leaves ?? 2, o.bars ?? 2, -.2); }
+    if (kind === 'door') { rects.push([x0, y0, x1, y1, -.25]); if (o.frame) surround(o.frame, x0, y0, x1, y1); box(c, x0, y0, x1, y1, -.24, -.2); const n = o.leaves ?? 2, a = X(.1), b = Y(.12), W = (x1 - x0) / n; for (let i = 0; i < n; i++) { const l = x0 + W * i; if (o.planks) { box(o.dark ?? '#26352f', l - X(.012), y0, l + X(.012), y1, -.2, -.195); continue; } for (const [p, q] of [[.06, .3], [.34, .92]]) box(q > .5 && o.glazed ? glass : o.dark ?? c, l + a, y1 - (y1 - y0) * q, l + W - a, y1 - (y1 - y0) * p - b * .3, -.2, -.175); } }
+    if (kind === 'slab') { const r = Y(.95), d = o.depth ?? .5, bar = (p, q, e0, e1) => box('#22262a', p, y0 - r, q, y0, e0, e1); box(c, x0, y0, x1, y1, 0, d + .06); for (const v of [y0 - r, y0 - Y(.1)]) { box('#22262a', x0, v, x1, v + Y(.035), d - .03, d); for (const u of [x0, x1 - X(.03)]) box('#22262a', u, v, u + X(.03), v + Y(.035), 0, d); } const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.02)) * i / n; bar(u, u + X(.02), d - .025, d - .005); } for (const u of [x0, x1 - X(.02)]) for (const e of [.13, .27, .4]) if (e < d) bar(u, u + X(.02), e - .02, e); }
+    if (kind === 'rail') for (let i = 0; i < 4; i++) box(c, x0, y0 + (y1 - y0) * i / 3, x1, y0 + (y1 - y0) * i / 3 + Y(.035), -.06, -.03);
+    if (kind === 'grille') { rects.push([x0, y0, x1, y1, -.2]); box(glass, x0, y0, x1, y1, -.2, -.18); const n = Math.round((x1 - x0) * mx / .13); for (let i = 0; i <= n; i++) { const u = x0 + (x1 - x0 - X(.03)) * i / n; box(c, u, y0, u + X(.03), y1, -.08, -.05); } for (const v of [y0, (y0 + y1) / 2, y1 - Y(.05)]) box(c, x0, v, x1, v + Y(.05), -.08, -.04); }
+    if (kind === 'shop') { rects.push([x0, y0, x1, y1, -.15]); box('#a9b7b4', x0, y0, x1, y1, -.15, -.13); sash(c, x0, y0, x1, y1, o.leaves ?? 1, 0, -.12); }
+    if (kind === 'band') box(c, x0, y0, x1, y1, 0, o.depth ?? .06);
+    if (kind === 'awning') { const [, dx, dz] = F.dir((x0 + x1) / 2), q = [], n = 7, d = o.depth ?? .7; for (let i = 0; i < n; i++) { const A = i / n * 1.571, B = (i + 1) / n * 1.571, p = [[x0, A], [x1, A], [x1, B], [x0, B]].map(([u, t]) => F.at(u, y1 - (y1 - y0) * Math.cos(t), d * Math.sin(t), (x0 + x1) / 2)); for (const k of [0, 2, 1, 0, 3, 2]) q.push(...p[k]); for (const u of [x0, x1]) q.push(...F.at(u, y1, 0, (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(A), d * Math.sin(A), (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(B), d * Math.sin(B), (x0 + x1) / 2)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); g.computeVertexNormals(); add(c, g); }
+  }
+  const tone = v => M.walls.find(q => v < q[0])?.[1] ?? M.walls.at(-1)[1];
+  for (const [m, g] of wall(F, rects, (u, v) => [u * mx, -v * my], (u, v) => tone(v), M.walls.map(q => q[0]).filter(v => v < F.H))) add(m, g);
+  const G = new THREE.Group(); for (const [m, gs] of Object.entries(parts)) { const q = new THREE.Mesh(mergeGeometries(gs), paint(m)); q.castShadow = q.receiveShadow = true; G.add(q); } return G;
+}
+export function fronts(scene, w) {
+  const photos = new THREE.Group(), models = new THREE.Group(); photos.name = 'photographed fronts'; models.name = 'modelled fronts'; scene.add(photos, models);
+  for (const f of list) {
+    const F = frame(f, w), map = new THREE.TextureLoader().load('fronts/' + f.file); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    const [[, g]] = wall(F, f.relief, (u, v) => [u / F.W, 1 - v / F.H], () => 'photo'), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .85, side: THREE.DoubleSide, color: new THREE.Color().setScalar(f.light ?? 1) })); m.castShadow = m.receiveShadow = true; m.name = 'front ' + f.file; photos.add(m);
+    models.add(model(f, F));
+  }
+  const set = art => { photos.visible = !art; models.visible = art; }; set(false); return set;
 }
