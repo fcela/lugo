@@ -149,7 +149,7 @@
 2359 cG ss BWB BWB BWB
 2370 wG s WG WG
 2375 oG r mm mm
-2378 nG s WW WW WW
+2378 wG @14.3 ^e ss ww
 2379 rG sss WBW WBW WBW
 2381 sG s WW WW
 2390 gG rs MM MM MM
@@ -518,3 +518,16 @@
 3466 sG @12.3 ^ne d w w w
 3471 wG @5 w
 3472 nG @11.0 ^ne d w w
+2384 nG @18.4 ^s ss ww
+2391 nG @14.0 ^s ss ww
+2407 nG @18.4 ^s ss ww
+2410 sG @15.8 ^s ss ww
+2415 nG @8.6 ^s d A
+2416 sG @15.8 ^s ss ww
+2425 nG @18.4 ^s dw ww
+2427 wG @14.6 ^s ss w
+2465 wG @8.8 ^s dw w
+2470 nG @16.9 ^s ss ww
+2496 rG @14.6 ^s ss ww
+2497 nG @17.2 ^s ss ww
+2506 wG @17.1 ^s ss ww
