@@ -19,6 +19,7 @@ import { quality } from './quality.js';
 import { furniture } from './furniture.js';
 import { names } from './names.js';
 import { aguirre, inStreet, STEP, AXIS } from './aguirre.js';
+import { square } from './square.js';
 import { fronts, photographed } from './fronts.js';
 import { evergreens } from './evergreens.js';
 import { PASSAGE, longer, coverMap, isCar, kerb, HALF } from './world.js';
@@ -121,7 +122,7 @@ function terrain(scene, w, d) {
       .replace('#include <normal_fragment_maps>', 'vec3 wn = inverseTransformDirection(normal, viewMatrix); vec2 nt = gN.xy * 2. - 1.; normal = normalize((viewMatrix * vec4(normalize(wn + vec3(nt.x, 0., nt.y) * 1.1), 0.)).xyz);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(clamp(gN.b * 1.1, .55, 1.), mix(.62, .04, gRain), wet);');
   };
-  const mesh = new THREE.Mesh(g, mat); mesh.name = 'ground'; mesh.receiveShadow = true; scene.add(mesh); chessboard(scene, w); aguirre(scene, w); return cover.image;
+  const mesh = new THREE.Mesh(g, mat); mesh.name = 'ground'; mesh.receiveShadow = true; scene.add(mesh); chessboard(scene, w); aguirre(scene, w); square(scene, w); return cover.image;
 }
 // The giant chessboard on the earth of Praza Maior: place, size and angle from OpenStreetMap and the PNOA aerial photo, colours from street photographs.
 function chessboard(scene, w) {
@@ -350,7 +351,7 @@ function kerbs(scene, w, d, cover) {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4b4a48'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#2b2b2a'; x.lineWidth = 5; for (let i = -128; i < 256; i += 14) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } x.beginPath(); x.arc(64, 64, 59, 0, 7); x.lineWidth = 9; x.strokeStyle = '#6a6864'; x.stroke(); const mt = new THREE.CanvasTexture(c); mt.colorSpace = THREE.SRGBColorSpace; const mg = new THREE.CircleGeometry(.33, 20); mg.rotateX(-Math.PI / 2); nearInstances(scene, mg, new THREE.MeshStandardMaterial({ map: mt, roughness: .5, metalness: .5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), L2, 128, 60); return L1;
 }
 function street(scene, w, d, cover) {
-  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345), ground = pixels(cover); // openKerb: photographs show no bollards there
+  const posts = [], openKerb = (r, x, z) => r.n === 'Rúa San Roque' || r.n === 'Ronda da Muralla' && (x > -236 && x < -158 && z > 150 && z < 260 || x > -165 && x < 30 && z > 300 && z < 345 || x > 62 && x < 175 && z > -350 && z < -240), ground = pixels(cover); // openKerb: photographs show no bollards there
   const std = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .1 }), B = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); return g; }, Cy = (a, b, h, x, y, z) => { const g = new THREE.CylinderGeometry(a, b, h, 8); g.translate(x, y, z); return g; };
   const lamp = merged([[Cy(.05, .09, 4.4, 0, 2.2, 0), '#23282a'], [Cy(.16, .2, .5, 0, .25, 0), '#23282a'], [Cy(.03, .27, .2, 0, 4.95, 0), '#23282a']]);
   const bench = merged([[B(1.7, .06, .45, 0, .45, 0), '#7b5a3a'], [B(1.7, .4, .05, 0, .75, -.24), '#7b5a3a'], [B(.07, .45, .4, -.7, .22, 0), '#2a2d2e'], [B(.07, .45, .4, .7, .22, 0), '#2a2d2e']]);

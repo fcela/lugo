@@ -55,7 +55,7 @@
 1788 wG rs WW WW GG
 2181 rG ss www www www
 2621 sG lll WWW WWW
-2622 sG rr GG GG GG
+2622 gG @20.2 ^sw s wg wg wg
 2628 cG ss bgb bgb ggg
 2641 sG ss GG GG
 2671 sG rl mmm bWb
@@ -167,7 +167,7 @@
 2559 oG ss GG GG
 2560 sG ds WB WB
 2578 GG ss wgb wgb
-2589 sG ss Gm Gm
+2589 nG @15.3 ds www www www
 2599 wG ds bb bb bb
 2606 sG lw WW WW
 2615 cT ss WWW WWW WWW
@@ -471,3 +471,11 @@
 6691 gG @14.6 ^ns ss www www www
 7872 RR @10.6 ^s d ww ww
 6792 RR @10.6 ^s d ww ww
+2511 wG @13.8 ss mm mm mm
+2576 nG @5.6 ss ww
+2617 sG @20.0 ^sw s gw gw gw
+2657 nG @15.2 ^sw s ww ww
+2660 cG ^sw ds bb bb bb
+2672 wG @21.7 ^sw ss gg gg gg
+2674 bG @8.6 ^sw ds bbb
+2684 sG @20.9 ^sw ss www www www
