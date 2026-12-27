@@ -122,6 +122,12 @@ export function landmarks(scene, w, d, mats) {
     for (let i = -7; i <= 7; i++) { const p = new THREE.Vector3(i * 2.6, 0, 13).applyMatrix4(k.m); k.ball(M.ballR ??= plain('#33191a', .4, .5), .27, i * 2.6, w.terrain(p.x, p.z) - k.m.elements[13] + .26, 13); } k.done(); }
 
 
+  // Yellow house on Praza do Campo Castelo, by the Porta do Bispo Izquierdo: its square stone chimney tower with a jagged crown and a small round one, measured on a street photograph. Local x runs along the front, to the viewer's right.
+  { const X = 214.6, Z = 211, k = new Kit(scene, X, w.terrain(X - 1, Z), Z, Math.atan2(-8.5, -9.1)), st = own('ashlar', '#a99b86', .9), dark = M.dark, L = 12.45, s = 2.5, x = L * .87, z = -2.6;
+    k.box(st, s, 6.6, s, x, 7.6, z); for (const y of [10.6, 12.3, 13.9]) k.box(st, s + .22, .16, s + .22, x, y, z);
+    for (let i = 0; i < 4; i++) { const r = i * PI / 2, f = face(k, x + Math.sin(r) * s / 2, z + Math.cos(r) * s / 2, r); f(dark, plate(arch(.5, 1.3), [], .06), 0, 9.1, .02); for (const e of [-.7, 0, .7]) { f(dark, plate(arch(.32, .5), [], .06), e, 11.2, .02); f(dark, plate(arch(.34, .42), [], .06), e, 12.9, .02); } for (let q = -2; q < 2; q++) { const g = new THREE.ConeGeometry(.34, .75, 4); f(st, g, q * .62 + .31, 14.5, -.15); } }
+    { const u = L * .14, v = -1.4; k.cyl(st, .55, .6, 2.1, u, 8.3, v, 12); k.cyl(st, .74, .66, .16, u, 10.4, v, 12); k.add(st, new THREE.ConeGeometry(.7, 1.15, 12), u, 11.1, v); k.ball(st, .2, u, 11.75, v); k.ball(st, .13, u, 12.05, v); } k.done(); }
+
   // Praza de Abastos: white hall with rounded corners, arched windows, copper band and a flared ochre eave.
   { const cx = -39, cz = -81.5, rot = Math.atan2(.947, -.321), k = new Kit(scene, cx, w.terrain(cx, cz), cz, rot), white = plain('#eeece5', .85), copper = plain('#c0703a', .45, .3), ochre = plain('#d9922e', .7), glass = plain('#56636b', .08, .2), con = plain('#b3aea3', .9), shut = plain('#2c2320', .8); for (const m of [white, ochre, con]) m.side = THREE.DoubleSide;
     const HX = 30.6, HZ = 14.8, RR = 6, path = []; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, PI / 2], [-1, -1, PI], [1, -1, PI * 1.5]]) for (let i = 0; i <= 10; i++) { const a = a0 + i / 10 * PI / 2; path.push([sx * (HX - RR), sz * (HZ - RR), Math.cos(a), Math.sin(a)]); }

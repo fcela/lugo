@@ -415,3 +415,6 @@
 7672 w @7.8 a a
 # Cuartel de San Fernando (from a photograph of the side on Rúa de San Fernando; the other sides repeat it)
 6663 ww l..l..l..l..l..l..d..l..l..l..l..l..l.. w..w..w..w..w..w..w..w..w..w..w..w..w..
+# Praza do Campo Castelo, beside the Porta do Bispo Izquierdo (from photographs)
+6923 yG @8.8 sds bbb
+6920 pG @9.2 ds bb gg
