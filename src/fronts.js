@@ -12,7 +12,7 @@ const sorted = a => [...new Set(a)].sort((p, q) => p - q);
 // Places points of a front: u to the right and v down in photo pixels, d metres in front of the wall.
 function frame(f, w) {
   const l = f.line, len = [0]; for (let i = 1; i < l.length; i++) len.push(len[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
-  const [W, H] = f.size, L = len.at(-1), top = Math.min(...l.map(p => w.terrain(...p))) + f.height, corners = len.map(v => v / L * W);
+  const [W, H] = f.size, L = len.at(-1), top = Math.min(...l.map(p => w.terrain(...p))) + f.height + (f.lift || 0), corners = len.map(v => v / L * W);
   const dir = s => { let k = 1; while (k < l.length - 1 && corners[k] < s) k++; const a = l[k - 1], b = l[k], e = len[k] - len[k - 1]; return [a, (b[0] - a[0]) / e, (b[1] - a[1]) / e, len[k - 1]]; }; // the stretch of wall that `s` lies on
   const at = (u, v, d, s = u) => { const [a, dx, dz, o] = dir(s), t = u / W * L - o; return [a[0] + dx * t - dz * (d + .3), top - v / H * f.height, a[1] + dz * t + dx * (d + .3)]; };
   return { W, H, L, corners, dir, at, mx: L / W, my: f.height / H };
@@ -54,9 +54,12 @@ function model(f, F) {
     if (kind === 'band') box(c, x0, y0, x1, y1, 0, o.depth ?? .06);
     if (kind === 'awning') { const [, dx, dz] = F.dir((x0 + x1) / 2), q = [], n = 7, d = o.depth ?? .7; for (let i = 0; i < n; i++) { const A = i / n * 1.571, B = (i + 1) / n * 1.571, p = [[x0, A], [x1, A], [x1, B], [x0, B]].map(([u, t]) => F.at(u, y1 - (y1 - y0) * Math.cos(t), d * Math.sin(t), (x0 + x1) / 2)); for (const k of [0, 2, 1, 0, 3, 2]) q.push(...p[k]); for (const u of [x0, x1]) q.push(...F.at(u, y1, 0, (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(A), d * Math.sin(A), (x0 + x1) / 2), ...F.at(u, y1 - (y1 - y0) * Math.cos(B), d * Math.sin(B), (x0 + x1) / 2)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(q.length / 3 * 2), 2)); g.computeVertexNormals(); add(c, g); }
   }
+  const signs = M.items.filter(i => i[0] === 'text').map(([, x0, y0, x1, y1, c, o]) => { // lettering painted on the wall or on a sign
+    const w = (x1 - x0) * mx, h = (y1 - y0) * my, t = document.createElement('canvas'); t.width = Math.min(1024, Math.round(w * 110)); t.height = Math.round(t.width * h / w); const g = t.getContext('2d'); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${o.font ?? 'bold'} ${t.height * .8}px ${o.face ?? 'Georgia, serif'}`; g.fillText(o.s, t.width / 2, t.height * .54, t.width);
+    const s = (x0 + x1) / 2, [, dx, dz] = F.dir(s), q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(t), alphaTest: .35, roughness: .7 })); q.material.map.colorSpace = THREE.SRGBColorSpace; q.material.map.anisotropy = 8; q.rotation.y = Math.atan2(-dz, dx); q.position.set(...F.at(s, (y0 + y1) / 2, o.depth ?? .02)); return q; });
   const tone = v => M.walls.find(q => v < q[0])?.[1] ?? M.walls.at(-1)[1];
   for (const [m, g] of wall(F, rects, (u, v) => [u * mx, -v * my], (u, v) => tone(v), M.walls.map(q => q[0]).filter(v => v < F.H))) add(m, g);
-  const G = new THREE.Group(); for (const [m, gs] of Object.entries(parts)) { const q = new THREE.Mesh(mergeGeometries(gs), paint(m)); q.castShadow = q.receiveShadow = true; G.add(q); } return G;
+  const G = new THREE.Group(); if (signs.length) G.add(...signs); for (const [m, gs] of Object.entries(parts)) { const q = new THREE.Mesh(mergeGeometries(gs), paint(m)); q.castShadow = q.receiveShadow = true; G.add(q); } return G;
 }
 export function fronts(scene, w) {
   const photos = new THREE.Group(), models = new THREE.Group(); photos.name = 'photographed fronts'; models.name = 'modelled fronts'; scene.add(photos, models);
