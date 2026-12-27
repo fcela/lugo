@@ -2,6 +2,7 @@ import { Guide, extra, tips } from './guide.js';
 import * as THREE from 'three';
 import { Post } from './post.js';
 import { loadSurfaces, loadModels, loadSky } from './assets.js';
+import { loadOpenSky, SKY_U } from './sky.js';
 import { World, collisionMask } from './world.js';
 import { buildCity, wet } from './city.js';
 import { life } from './life.js';
@@ -40,7 +41,7 @@ function setMusic(on) { music.set(on); $('musicbtn').textContent = `Music: ${on 
 function setQuality(id, keep = true) {
   choose(id); if (keep) try { localStorage.setItem('lugo-quality', quality.id); } catch {}
   pixels(); fit(); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.setScalar(quality.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-  setTime(time); r.shadowMap.needsUpdate = true; if (city) { city.lod.update({ x: 1e6, y: 0, z: 1e6 }); city.lod.update(cam.position); } for (const b of document.querySelectorAll('#quality button')) b.setAttribute('aria-pressed', b.value === quality.id); return `Graphics: ${quality.name}`;
+  SKY_U.uSkyOn.value = quality.id === 'fast' ? 0 : 1; setTime(time); r.shadowMap.needsUpdate = true; if (city) { city.lod.update({ x: 1e6, y: 0, z: 1e6 }); city.lod.update(cam.position); } for (const b of document.querySelectorAll('#quality button')) b.setAttribute('aria-pressed', b.value === quality.id); return `Graphics: ${quality.name}`;
 }
 const keys = {}; let started = false, first = true, look = [0, 0], drag = null, map = false;
 const say = (t, ms = 2600) => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms); };
@@ -49,8 +50,9 @@ let roll; const rolling = v => { if (!ac) return; if (!roll) { const b = ac.crea
 let shower; const hush = v => { if (!ac) return; if (!shower) { const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ac.createBufferSource(), f = ac.createBiquadFilter(); shower = ac.createGain(); s.buffer = b; s.loop = true; f.type = 'highpass'; f.frequency.value = 1400; s.connect(f).connect(shower).connect(ac.destination); s.start(); } shower.gain.value = v * .035; };
 const stopTips = tips();
 
+SKY_U.uSkyOn.value = quality.id === 'fast' ? 0 : 1;
 (async () => {
-  const ready = Promise.all([loadSurfaces(), loadModels(), ...['late', 'day', 'dusk', 'rain'].map(async k => { skies[k] = await loadSky(k); })]);
+  const ready = Promise.all([loadOpenSky(), loadSurfaces(), loadModels(), ...['late', 'day', 'dusk', 'rain'].map(async k => { skies[k] = await loadSky(k); })]);
   await step('Map'); const d = await (await fetch('./world.json')).json(), w = new World(d);
   const inner = new Path2D(), P = d.wall.inner; for (let i = 0; i < P.length; i += 2) inner[i ? 'lineTo' : 'moveTo'](P[i], P[i + 1]); inner.closePath(); const hc = document.createElement('canvas').getContext('2d'); w.insideWall = (x, z) => hc.isPointInPath(inner, x, z);
   await step('Materials and people'); await ready; await step('Collisions'); w.mask = collisionMask(d); city = await buildCity(scene, w, d, step); await step('People'); alive = life(scene, w, d, city);

@@ -1,5 +1,6 @@
 // Live Photo <-> Artistic style switch: shared cel-shading uniforms, stylized skies and ink-outline palettes.
 import * as THREE from 'three';
+import { openSky } from './sky.js';
 
 export const art = { value: 0 };
 export const artTime = { value: 0 };
@@ -126,10 +127,10 @@ export function stylizeMaterial(m) {
   const prev = m.onBeforeCompile;
   // Read before the hook is replaced: by default the key is the text of onBeforeCompile, and every wrapper below has the same text.
   const baseKey = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
-  m.customProgramCacheKey = () => `${baseKey}|art2|pc${pc}`;
+  m.customProgramCacheKey = () => `${baseKey}|art3|pc${pc}`;
   m.onBeforeCompile = (s, r) => {
     prev?.call(m, s, r);
-    Object.assign(s.uniforms, ART_U);
+    Object.assign(s.uniforms, ART_U); openSky(s);
     if (pc > 0) {
       if (!s.vertexShader.includes('varying vec3 vCarInst;')) {
         s.vertexShader = 'varying vec3 vCarInst; varying vec3 vCarVtx;\n' + s.vertexShader;
