@@ -26,6 +26,7 @@ A browser delivery game set in the old town of Lugo, Spain. Take crates of fruit
 - `src/bike.js`: bike physics and model. `src/main.js`: camera, input, maps, sound.
 - `src/furniture.js`: traffic lights, signs, bus stops, bins, cycle stands, hedges, walls and fences. Their map data is `data/raw/osm4.json`, fetched with the query in `data/street.overpassql`.
 - `src/draft.js`: buildings without a facade description can be shown as marked blocks (`X` in the game, or `?blocks`). A `?` at the end of a line in `data/facades.txt` marks a description as a guess, so its building becomes a block too. `src/music.js`: plays the background tune (`N` turns it off). The tune was written for this game as notes in `scripts/tune.js`; `node scripts/build-music.mjs` renders it into `public/music.m4a`.
+- `src/places.js`: the texts about gates, places, streets and festivals, each with its source, and lines in Galician that passers-by say near a place. `src/guide.js`: shows them as a card on arrival and in the guide (`I` in the game).
 - `src/names.js`: shop names and street name plates. `src/quality.js`: the graphics levels (`G` in the game, or `?q=fast`).
 - `test/ride.mjs`: a robot rides the wall both ways, every gate, the ramps and all streets. `test/ui.mjs`: keyboard and mouse. `test/deliveries.mjs`: delivery rules, and whether the hand truck can reach every restaurant. `test/traffic.mjs`: vehicles stay on the street, keep moving and stop at red lights. `test/shot.mjs`: screenshots.
 
@@ -41,6 +42,9 @@ Openings: `w` window, `b` balcony door, `g` white gallery, `k` wooden gallery, `
 From data: terrain, street layout, building outlines and most heights, the wall outline, gate positions, pavements, parking, shop and street names, and mapped trees, benches, monuments and fountains.
 From photographs, read by eye: wall colour and material and the kind and arrangement of openings of the 663 buildings in `data/facades.txt`, mostly around Praza Maior, along the Ronda and on the main streets. A photograph often shows only part of a building, and some may have been matched to a neighbour. The chapel of San Roque, the evergreens in its garden, the clipped trees on the Ronda beside Rúa do Moucho and the plants on the wall there (`src/evergreens.js`) were placed with camera positions reconstructed from street photographs.
 Estimated: the other facades (each copies a described building nearby of similar height), wall height (10 m), gate opening sizes, roof slopes, people, traffic, most street lamps, bollards, plants, the look of the shop signs and street plates and autumn colours, and the dimensions of the landmarks, which were modelled by hand from photographs.
+
+## Place information
+The texts in `src/places.js` were written for this game from the pages listed in `SOURCES` in that file, mostly Galician Wikipedia. Every entry names its source and links to it in the game. Where sources disagree, the text leaves the point out or gives an approximate date.
 
 ## Deployment
 Every push to `main` builds the site and publishes it to GitHub Pages (`.github/workflows/deploy.yml`). The browser tests need a GPU and run locally only.
