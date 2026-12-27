@@ -72,10 +72,11 @@ function terrain(scene, w, d) {
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const cover = new THREE.CanvasTexture(coverMap(d)); cover.flipY = false; cover.anisotropy = 8;
   const B = d.bounds, D = d.terrain, mat = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .5 }), aerial = new THREE.TextureLoader().load('aerial.webp'); aerial.colorSpace = THREE.SRGBColorSpace; aerial.flipY = false; aerial.anisotropy = 8;
+  const photo = n => { const t = new THREE.TextureLoader().load(`ground/${n}.webp`); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }, setts = photo('setts'), settsN = photo('setts-n'); setts.colorSpace = THREE.SRGBColorSpace; // granite setts beside the cathedral, from a street photograph
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { cover: { value: cover }, tO: { value: aerial }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
+    Object.assign(s.uniforms, { cover: { value: cover }, tO: { value: aerial }, tS: { value: setts }, nS: { value: settsN }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tS,nS,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
       vec3 ts(sampler2D t, vec2 u, float b){ return uArt > 0.001 ? mix(texture2D(t, u).rgb, texture2D(t, u, b).rgb, uArt * .9) : texture2D(t, u).rgb; }
       float cellRnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       // Granite slabs half a metre deep and about a metre long, laid in rows with staggered joints, as in the streets of the old town.
@@ -93,7 +94,13 @@ function terrain(scene, w, d) {
           o = max(vec3(0.), mix(vec3(oL), o, 1.3)) * vec3(.60, .55, .44); float fine = mix(ts(tD, uD, 5.2).g / ${mean.gravel}, ts(tG, uG, 5.4).g / ${mean.grass}, field); vec3 land = o * mix(1., fine, .7) / macro;
           col = mix(col, land, none * (1. - uArt)); gN = mix(gN, texture2D(nG, uG).rgb, none * field); col = mix(col, land * vec3(.95, 1.05, .8), kG * field * .45 * (1. - uArt)); }
         vec2 sl; vec3 stone = slabs(vW, ts(tA, vW / 1.3, 5.5) / ${mean.asphalt}, sl);
-        stone = mix(stone, ts(tP, uP, 4.4) * gP * vec3(.80, .82, .85), kS); // small setts
+        { // Small setts. In the photorealistic style they are the photographed ones, and Praza de Pío XII has its diagonal strips of granite slabs.
+          vec3 sett = ts(tP, uP, 4.4) * gP * vec3(.80, .82, .85); const vec2 along = vec2(.7314, .6820), across = vec2(-.6820, .7314); vec2 q = vec2(dot(vW, along), dot(vW, across)), n2 = sl;
+          if (uArt < .5) { float swap = smoothstep(.47, .53, texture2D(tD, vW / 19.).g / ${mean.gravel} * .5); vec2 a = q / vec2(2.6, 1.24), b = vec2(-q.x, q.y) / vec2(2.6, 1.24) + vec2(.37, .5);
+            vec3 real = mix(texture2D(tS, a).rgb, texture2D(tS, b).rgb, swap); vec2 na = texture2D(nS, a).xy * 2. - 1., nb = (texture2D(nS, b).xy * 2. - 1.) * vec2(-1., 1.), nq = mix(na, nb, swap); sett = real * vec3(.485, .5, .5); n2 = along * nq.x + across * nq.y;
+            float here = 1. - smoothstep(30., 31., distance(vW, vec2(-118., 224.))), v = mod(q.y - dot(vec2(-125.07, 215.9), across) + .86, 1.72) - .86, fw = fwidth(q.y) * .7 + .004, strip = here * (1. - smoothstep(.16 - fw, .16 + fw, abs(v))), len = fract(q.x / .95 + floor((q.y + .86) / 1.72) * .37);
+            float joint = 1. - (1. - smoothstep(.0, .012 + fwidth(q.x), min(len, 1. - len) * .95)) * .45; sett = mix(sett, vec3(.30, .297, .288) * joint * (.9 + .2 * texture2D(tD, vW / 3.).g / ${mean.gravel} * .5), strip); n2 *= 1. - strip; }
+          stone = mix(stone, sett, kS); sl = mix(sl, n2 * .7, kS); }
         col = mix(col, stone, kP); gN = mix(gN, vec3(sl * .5 + .5, .78), kP);
         col = mix(col, mix(ts(tA, uA, 5.8), ts(tA, uA * .31 + .4, 5.4), .35) * gA, kA); gN = mix(gN, texture2D(nA, uA).rgb, kA);
         { vec2 cj = abs(fract(vW / 4.) - .5) * 4.; float jw = .012 + fwidth(vW.x) + fwidth(vW.y); float cjn = (1. - smoothstep(0., jw, 2. - max(cj.x, cj.y))) * min(1., .03 / jw); col = mix(col, vec3(.40, .39, .37) * (.75 + .25 * ts(tA, uA, 5.5).g / ${mean.asphalt}) * (1. - .5 * cjn), kC); } // concrete cast in four-metre bays
