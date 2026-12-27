@@ -20,7 +20,9 @@
 6812 GG sd bb bb gb
 6817 GG sdss bbbb bbgb
 6833 wG ss BB BB BB
-6516 DD s
+1736 w @8.4
+1731 RG @14.6 l a w
+1732 RG @14.6 l a w
 6843 GG s bb bb wG
 6862 nG dl bb bb ww
 6874 GG AA bb bb
