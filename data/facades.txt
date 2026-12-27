@@ -360,7 +360,7 @@
 3730 ee rd GG GG GG
 3755 gg dr www
 3744 wG sd wbw
-3489 bG ss bwbwbw bwbwbw bwbwbw aaaaaa
+3489 bG @17.8 s ww ww ww ww
 942 G GG mm mm mm mm
 7544 G GG mm mm mm mm
 1336 wG lll www wbw aaa
@@ -547,3 +547,4 @@
 3290 bG @20.7 w ww ww ww ww
 3294 wG @20.3 .
 6662 wG @13.5 ww ww ww
+3488 sG @19.2 . . .

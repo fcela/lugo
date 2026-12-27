@@ -21,4 +21,4 @@ const res = await p.evaluate(() => {
 });
 console.log(JSON.stringify(res, null, 1).replace(/\n\s{4,}/g, ' ')); console.log('page errors', errs);
 await b.close();
-const fail = !res.carPark.down || !res.carPark.up || res.carPark.drop < 3 || res.carPark.holes || !res.wall.ok || !res.wallReverse.ok || Object.values(res.gates).some(g => g !== true) || res.ramps.some(r => !r[1]) || res.streets.blocked > 4 || errs.length; console.log(fail ? 'FAIL' : 'PASS'); process.exit(fail ? 1 : 0);
+const fail = !res.carPark.down || !res.carPark.up || res.carPark.drop < 3 || res.carPark.holes || !res.wall.ok || !res.wallReverse.ok || Object.values(res.gates).some(g => g !== true) || res.ramps.some(r => !r[1]) || res.streets.blocked || errs.length; console.log(fail ? 'FAIL' : 'PASS'); process.exit(fail ? 1 : 0);
