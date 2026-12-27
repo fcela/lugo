@@ -61,5 +61,16 @@ export function fronts(scene, w) {
     const [[, g]] = wall(F, f.relief, (u, v) => [u / F.W, 1 - v / F.H], () => 'photo'), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: .85, side: THREE.DoubleSide, color: new THREE.Color().setScalar(f.light ?? 1) })); m.castShadow = m.receiveShadow = true; m.name = 'front ' + f.file; photos.add(m);
     models.add(model(f, F));
   }
+  { // The ramp up to the Roman wall on Praza de Pío XII: pebble panels framed by granite slabs, composed from a street photograph.
+    const r = w.rampSegs.find(q => !q.steps && Math.hypot(q.pts[0][0] + 125.5, q.pts[0][1] - 240) < 1), P = [], N = [], U = []; let run = 0;
+    for (let i = 1; r && i < r.pts.length; i++) {
+      const [ax, az, ah] = r.pts[i - 1], [bx, bz, bh] = r.pts[i], L = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / L, dz = (bz - az) / L, k = r.w / 2, ex = k * .7, S = L + 2 * ex, m = Math.hypot(S, bh - ah), n = [-dx * (bh - ah) / m, S / m, -dz * (bh - ah) / m], h = f => ah + (bh - ah) * (f + ex) / S + .015 + i * .004; // same slope as the stone below it
+      for (const [f, e] of [[-ex, -1], [-ex, 1], [L + ex, 1], [-ex, -1], [L + ex, 1], [L + ex, -1]]) { P.push(ax + dx * f - dz * k * e, h(f), az + dz * f + dx * k * e); N.push(...n); U.push((run + f) / 2.4, (e + 1) / 2); }
+      run += L;
+    }
+    const load = n => { const t = new THREE.TextureLoader().load(`ground/${n}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; }, map = load('rampa'); map.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, normalMap: load('rampa-n'), roughness: .9, color: new THREE.Color().setScalar(.8), side: THREE.DoubleSide })); m.receiveShadow = true; m.name = 'ramp paving'; photos.add(m);
+  }
   const set = art => { photos.visible = !art; models.visible = art; }; set(false); return set;
 }
