@@ -302,6 +302,9 @@ world.buildings.push({ h: 16.9, k: 'h', r: [[286.3, -151.2, 299.6, -163.6, 305.6
   draw(strip, [-4.7, -382.9, -4.5, -384.4, -3.6, -394, -3.1, -398.1, 8.4, -393.1, 8.3, -392.2, 9.6, -391.8, 9.4, -388.9, 8.9, -388.9, 8.7, -387, 7, -377, 5.1, -377.7, 1.5, -379.5, -.9, -380.6]);
   draw(block, [8.7, -387, 10.6, -386.9, 11, -388.8, 17.7, -388.3, 15.6, -377.8, 17.1, -377, 16.5, -373.5, 13.1, -374.8, 12.1, -375.2, 7, -377]); draw(side, [15.6, -377.8, 17.7, -388.3, 19.4, -388.2, 18.7, -384.6, 18.4, -383.2, 18.3, -382.2, 17.1, -377]); }
 // Arcaded courtyard: its two wings are modelled in landmarks.js; about three in four of its slanted parking places are taken.
+{ const at = (x, z, n) => { const b = world.buildings.find(b => b.r[0].length === n && Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('building at ' + x + ',' + z + ' not found'); return b; };
+  at(170.3, 271.9, 10).own = 1; world.furniture.hedges.push([1.9, [171.6, 271.8, 186.9, 314.6]]); // the strip in front of the long white building on Praza Mártires de Carral is a garden behind a hedge
+  delete at(261.2, 243.2, 12).roof; } // gabled roof in landmarks.js
 { const b = world.buildings.find(b => Math.hypot(b.r[0][0] + 415.3, b.r[0][1] - 44.9) < .2); if (!b) throw new Error('lodge beside the Hogar de Santa María not found'); b.own = 1; } // modelled in landmarks.js
 { for (const [x, z] of [[101.9, 320.4], [136.3, 311.3]]) { const b = world.buildings.find(b => b.h < 4 && Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < .2); if (!b) throw new Error('courtyard wing not found'); b.own = 1; }
   let s = 11; const R = () => (s = s * 16807 % 2147483647) / 2147483647; world.parked = []; for (const [x, z] of [[118.6, 330.5], [132.4, 325.5]]) for (const o of [-2.5, 2.5]) for (let i = 0; i < 10; i++) if (R() < .75) world.parked.push([r1(x + .39 * i * 3.2 + .92 * o), r1(z + .92 * i * 3.2 - .39 * o), o < 0 ? 1.37 : -1.77]); }

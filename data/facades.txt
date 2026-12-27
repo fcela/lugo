@@ -73,7 +73,7 @@
 3210 yW s GG GG GG
 3231 yG s mm mm
 3252 yG d GG GG
-3263 oG wwwww wwwww
+3263 oG @6.0 wwwww wwwww
 3307 wG sss GGG GGG
 3415 GG ds wg wg GG
 3416 gG @17 ds bb GG GG
@@ -548,3 +548,10 @@
 3294 wG @20.3 .
 6662 wG @13.5 ww ww ww
 3488 sG @19.2 . . .
+3198 wG @13.8 ^nw s ww ww ww
+3229 wG @6.1 ^nw w ww
+3238 cG @6.0 ^nw w ww
+3248 wG @6.7 w ww
+3253 sG @11.5 ^nw w ww ww
+3254 wG @12.6 s ww ww ww
+3279 wG @13.0 g ww ww ww
