@@ -250,7 +250,7 @@ function romanWall(bt, w, d) {
       for (let i = 0; i < n; i++) {
         const a = q[i], b = q[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .02) continue; const u0 = run / 5, u1 = (run += L) / 5;
         const ta = w.wallTop(...a), tb = w.wallTop(...b), ga = w.terrain(...a) - .5, gb = w.terrain(...b) - .5, mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, gate = onGate(mx, mz);
-        const ramp = w.rampSegs.some(r => { const e = r.pts.at(-1), f = r.pts.at(-2); return Math.min(Math.hypot(e[0] - mx, e[1] - mz), Math.hypot((e[0] + f[0]) / 2 - mx, (e[1] + f[1]) / 2 - mz)) < r.w / 2 + .6; }); // opening where stairs or a ramp arrive
+        const ramp = w.rampSegs.some(r => { const e = r.pts.at(-1), f = r.pts.at(-2); return Math.min(Math.hypot(e[0] - mx, e[1] - mz), Math.hypot((e[0] + f[0]) / 2 - mx, (e[1] + f[1]) / 2 - mz)) < r.w / 2 + .6; }) || Math.abs((mx - 264) * 12 + (mz - 181.3) * 13.4) / 18 < .9 && mx > 263.4 && mx < 277.2; // opening where stairs or a ramp arrive, and the house at the bend by A Mosqueira, whose wall stands on the edge of the walk
         const pedro = d.gates.some(g => g.name === 'Porta de San Pedro' && Math.hypot(mx - g.x, mz - g.z) < 14), mina = d.gates.some(g => g.name === 'Porta Miñá' && Math.hypot(mx - g.x, mz - g.z) < 17.5 && mz > 117.9);
         const ph = gate || ramp ? 0 : w.insideWall(mx + nor[i][0] * 2, mz + nor[i][1] * 2) ? .55 : 1.05;
         const sant = d.gates.some(g => { const dx = mx - g.x, dz = mz - g.z, side = -dx * g.vz + dz * g.vx; return g.name === 'Porta de Santiago' && Math.hypot(dx, dz) < 19 && side > 0; }), face = 'wall';

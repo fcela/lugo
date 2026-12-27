@@ -500,8 +500,8 @@
 3099 sG @14.1 ^sw ss www www www
 3105 cG @19.1 ^sw ss www www www www
 3178 nG @16.5 ^ew ss www www www www
-3179 bG @20.2 ^nw ss www www www www www
-3182 nG @16.1 ^ew ss www www www www
+3179 sG @20.2 ^nw ss www www www www www
+3182 wG @16.1 ^ew ss www www www www
 3427 wG @10.3 ^ne d w l
 3445 RG @6.8 ^ne dd dd
 629 GG @6.4 ^n d w
@@ -611,3 +611,28 @@
 57 wG @7.6 ^w w l
 6681 wG @7.4 ^w w w
 6731 wG @6 ^w . l
+3177 wG @9.5 ^nw s w l
+3180 yG @12.7 ^e . . . .
+3181 yG @13.3 ^esw s ww ww ww
+3183 wG @4.9 ^nw d w
+3187 wG @4.9 ^nw d w
+3188 wG @4.9 ^nw d w
+3190 rG @10.0 ^nw s w l
+3192 yG @10.0 ^nw s w w
+3194 wG @9.6 ^nw s w l
+6523 RR @9.9 ^s . .
+6525 wG @9.3 ^nw s w w
+6886 wG @9.1 ^n s w w
+6888 wG @9.7 ^s . . w
+6891 kR @10.0 ^s . . .
+6895 wG @8.9 ^n s w w
+6901 wG @9.2 ^n s w w
+6911 kG @9.9 ^s . . .
+6918 wG @8.7 ^n s w w
+6925 wG @8.2 ^s . . .
+6931 nG @10.1 ^s s w w
+6952 wG @9.2 ^w s w w
+7085 wG @9.1 ^w s w w
+97 cG @12.0 ^e . . . .
+98 cG @12.5 ^e . . . .
+6926 cG @12.5 ^e . . . .
