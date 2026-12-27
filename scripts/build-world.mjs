@@ -90,7 +90,7 @@ const tops = base.map((_, i) => { let s = 0, w = 0; for (let k = -16; k <= 16; k
   for (let i = 0; i < N; i++) { let k = M.findIndex(m => m[0] > along[i]); if (k < 0) k = 0; const b = M[k], a = M[(k + M.length - 1) % M.length], L = (b[0] - a[0] + T) % T || T, t = ((along[i] - a[0] + T) % T) / L; tops[i] += a[1] + (b[1] - a[1]) * t; } }
 const inWall = p => inside(p, wOuter) && !inside(p, wInner);
 // Opening width and height in metres (and the rise of a flat arch) are visual estimates; positions and directions come from the map.
-const SIZE = { 'Porta da Estación': [11, 7.6, 2.6], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 4.7] };
+const SIZE = { 'Porta da Estación': [11, 7.6, 2.6], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [13, 8.7, 6.5], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 4.7] };
 const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
   const p = e.geometry ? centroid(open(line(e.geometry))) : pt(e);
   let best, bd = 1e9;
@@ -101,6 +101,8 @@ const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
   if (pedro) { vx = .85; vz = .5268; } const half = pedro || e.tags.name === 'Porta Miñá' ? w / 2 - .3 : w / 2 + 1; // its arch stands back between the towers
   for (let u = -half; u <= half; u += .5) for (let t = -14; t <= 14; t += .25) if (inWall([m[0] - vz * u + vx * t, m[1] + vx * u + vz * t])) { a = Math.min(a, t); b = Math.max(b, t); }
   a -= .35; b += .35;
+  // Porta do Bispo Odoario crosses the street at a slant: both faces measured on the aerial photo, by the stone balls at the corners
+  if (e.tags.name === 'Porta do Bispo Odoario') return { name: e.tags.name, x: -414.2, z: -61.6, vx: .988, vz: .1545, d: 7.1, w, h, rise, date: e.tags.start_date };
   return { name: e.tags.name, x: r1(m[0] + vx * (a + b) / 2), z: r1(m[1] + vz * (a + b) / 2), vx: +vx.toFixed(4), vz: +vz.toFixed(4), d: r1(b - a), w, h, rise, date: e.tags.start_date };
 });
 const rect = (g, w, d) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [g.x - g.vz * w / 2 * s + g.vx * d / 2 * t, g.z + g.vx * w / 2 * s + g.vz * d / 2 * t]);
@@ -288,6 +290,8 @@ const passages = []; { const boxes = buildings.filter(b => b.k !== 'r').map(b =>
     for (let i = 1; i < g.length; i++) { const [a, b] = [g[i - 1], g[i]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(L / .25)); let last = null; for (let k = 0; k <= n; k++) { const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; if (covered(p)) { if (!run) run = [p]; last = p; if (k === n) run.push(p); } else { if (run && last) run.push(last); end(); last = null; } } } end(); } }
 console.log('passages', passages.length, JSON.stringify(passages));
 for (const [b, r] of late) emit(b, r, true);
+// The map draws the inner parapet over Porta do Bispo Odoario as a sliver of wall across the passage; the gate has its own parapet, so those two corners are left out.
+for (const p of wallPolys) for (const r of p) for (let i = r.length - 2; i >= 0; i -= 2) if (Math.hypot(r[i] + 408.6, r[i + 1] + 64.3) < .2 || Math.hypot(r[i] + 410.9, r[i + 1] + 56.2) < .2) r.splice(i, 2);
 const world = { passages, calming, furniture: street, bounds: B, terrain: T, wall: { polys: wallPolys, inner: flat(wInner), outer: flat(wOuter), loop: loopDense.map((p, i) => [r1(p[0]), r1(p[1]), Math.round(tops[i] * 100) / 100]), pier: PIER }, gates, ramps, buildings, roads, areas, trees: trees.filter(cx).map(t => [r1(t[0]), r1(t[1]), t[2]]), crossings: nodes(t => t.highway === 'crossing' && t['crossing:markings'] !== 'no' && t.crossing !== 'unmarked'), lamps: nodes(t => t.highway === 'street_lamp'), benches: nodes(t => t.amenity === 'bench'), shops, plates, plateNames, restaurants, props, finds };
 for (const [k, x, z] of props) if (k === 'bandstand') for (const b of buildings) if (Math.hypot(b.r[0][0] - x, b.r[0][1] - z) < 8) b.own = 1; // modelled in landmarks.js
 // Pazo de San Marcos: the arcade in front of the entrance is open, so its footprint is taken out; landmarks.js models it. The yard walls of the old prison are modelled there too.

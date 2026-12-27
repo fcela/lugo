@@ -1,6 +1,7 @@
 # Height of the walk on top of the Roman wall, in metres above sea level, measured on street photographs:
 # x z height. Each row is the median of the photographs taken along 25 m of the walk, compared with photographs taken in the street outside.
 # Between rows the build interpolates.
+# The three rows by Porta do Bispo Odoario were read off the parapet itself in photographs taken in the street.
 -137 275 453.8
 -118 297 456.1
 -93 309 458.8
@@ -23,9 +24,9 @@
 -286 -274 464.7
 -302 -255 463.8
 -313 -240 462.8
--412 -60 463.4
--413 -35 462.9
--400 -17 462.2
+-412 -60 461.6
+-413 -35 462.0
+-400 -17 461.8
 -384 4 460.8
 -368 20 459.7
 -354 32 458.3
