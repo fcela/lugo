@@ -555,3 +555,16 @@
 3253 sG @11.5 ^nw w ww ww
 3254 wG @12.6 s ww ww ww
 3279 wG @13.0 g ww ww ww
+3355 cG @9.0 ^n d ww ww
+3356 cG @9.9 ^nw d ww ww
+3360 wG @8.7 ^n d ww ww
+3363 wG @8.8 ^nw d ww ww
+3366 sG @11.4 ^ne d ww gg
+3370 yG @19.7 ^nw s ww ww ww ww
+3382 wG @8.2 ^nw d ww ww
+3384 wG @10.7 ^nw d ww ww
+3388 cG @12.4 ^ne d ww gg
+3389 cG @5.2 ^w s w
+3407 cG @17.3 ^nw d ww ww ww ww
+6557 cG @20.6 ^nesw ds ww ww ww ww ww
+7888 cG @18.7 ^w s ww ww ww ww
