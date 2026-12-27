@@ -84,9 +84,13 @@ const loopDense = []; // 4 m samples of the walk on top
 for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length], n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let k = 0; k < n; k++) loopDense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }
 const base = loopDense.map(p => demAt(...p)), N = base.length;
 const tops = base.map((_, i) => { let s = 0, w = 0; for (let k = -16; k <= 16; k++) { const g = Math.exp(-k * k / 100); s += base[(i + k + N) % N] * g; w += g; } return s / w + WALL_H; });
+{ // Heights measured on photographs replace the rule above; between them the difference is interpolated along the walk.
+  const along = [0]; for (let i = 0; i < N; i++) { const a = loopDense[i], b = loopDense[(i + 1) % N]; along.push(along[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const T = along.pop(), M = fs.readFileSync(new URL('../data/wall.txt', import.meta.url), 'utf8').split('\n').filter(l => l && l[0] !== '#').map(l => { const [x, z, h] = l.split(' ').map(Number); let i = 0; loopDense.forEach((p, k) => { if (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(loopDense[i][0] - x, loopDense[i][1] - z)) i = k; }); return [along[i], h - tops[i]]; }).sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < N; i++) { let k = M.findIndex(m => m[0] > along[i]); if (k < 0) k = 0; const b = M[k], a = M[(k + M.length - 1) % M.length], L = (b[0] - a[0] + T) % T || T, t = ((along[i] - a[0] + T) % T) / L; tops[i] += a[1] + (b[1] - a[1]) * t; } }
 const inWall = p => inside(p, wOuter) && !inside(p, wInner);
 // Opening width and height in metres are visual estimates; positions and directions come from the map.
-const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 5.6] };
+const SIZE = { 'Porta da Estación': [8, 6.2], 'Porta de San Pedro': [3.6, 5.1], 'Porta Falsa': [3.4, 4.6], 'Porta do Bispo Izquierdo': [8, 6.2], 'Porta do Bispo Aguirre': [10, 8.15], 'Porta Miñá': [3.4, 5.4], 'Porta do Bispo Odoario': [11, 7], 'Porta Nova': [5, 5.6], 'Porta de San Fernando': [9, 6.6], 'Porta de Santiago': [4.6, 4.7] };
 const gates = osm.filter(e => e.tags?.historic === 'city_gate').map(e => {
   const p = e.geometry ? centroid(open(line(e.geometry))) : pt(e);
   let best, bd = 1e9;

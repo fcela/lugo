@@ -1,0 +1,39 @@
+# Height of the walk on top of the Roman wall, in metres above sea level, measured on street photographs:
+# x z height. Each row is the median of the photographs taken along 25 m of the walk, compared with photographs taken in the street outside.
+# Between rows the build interpolates.
+-137 275 453.8
+-118 297 456.1
+-93 309 458.8
+-75 311 460.1
+345 -4 466.6
+341 -17 466.8
+332 -40 467.4
+321 -64 468.5
+277 -123 467.9
+258 -142 467.4
+241 -156 466.8
+221 -174 466.0
+130 -260 464.5
+111 -277 464.8
+94 -293 465.7
+75 -308 467.5
+60 -320 468.6
+-248 -299 467.4
+-262 -290 466.4
+-286 -274 464.7
+-302 -255 463.8
+-313 -240 462.8
+-412 -60 463.4
+-413 -35 462.9
+-400 -17 462.2
+-384 4 460.8
+-368 20 459.7
+-354 32 458.3
+-250 124 451.3
+-236 139 450.1
+-219 159 449.8
+-205 179 450.5
+-191 199 451.2
+-176 217 451.7
+-165 231 452.2
+-144 258 453.0
