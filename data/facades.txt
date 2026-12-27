@@ -14,7 +14,7 @@
 6761 wG ss GG GG GG
 6781 sG ss GG GG GG
 6795 GG ss bb gb gb
-6796 wG ada ww
+6796 wG @12.8 . . .
 6799 wG rr BBB BBB GG
 6801 GG s bb bb
 6812 GG sd bb bb gb

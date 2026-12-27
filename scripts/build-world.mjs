@@ -326,6 +326,7 @@ world.areas.push({ k: 'yard', p: [290, 300, 343, 277.5, 359.5, 301, 360.6, 318, 
 world.furniture.walls.push([2.2, [-301.7, -115.4, -290.6, -120.1]]); // garden wall on Rúa Montevideo
 world.furniture.walls.push([3.5, [291.5, 299.6, 343.2, 276.9], 1], [2.6, [343.2, 276.9, 359.4, 301]]);
 { const at = (s, d) => [r1(316.7 + .56 * s + .829 * d), r1(-116.3 + .829 * s - .56 * d)]; world.furniture.walls.push([1.5, [...at(.2, .35), ...at(28, .35)]]); world.trees.push([...at(13.5, 4.5), 0]); }
+{ const b = world.buildings.find(b => Math.hypot(b.r[0][0] - 482.2, b.r[0][1] - 1082.4) < .2); if (!b) throw new Error('San Francisco Xavier not found'); b.own = 1; } // modelled in landmarks.js
 // On the glazed block of the Ronda da Muralla the map marks the gallery as a block of its own down to the ground; it starts 4.5 m up, so data/fronts.json models it and the block moves inside the house.
 { const b = world.buildings.find(b => b.r[0].length === 8 && Math.hypot(b.r[0][0] - 190.2, b.r[0][1] + 233) < .2); if (!b) throw new Error('gallery on the Ronda not found'); const move = v => v.map((x, i) => r1(x + (i % 2 ? -2.2 : 2))); b.r[0] = move(b.r[0]); if (b.roof) b.roof.v = b.roof.v.map((x, i) => i % 3 === 0 ? r1(x + 2) : i % 3 === 1 ? r1(x - 2.2) : x); }
 // Rúa do Bispo Aguirre: the walking line runs in the clear lane west of the benches, and a tree stands in the hollow of each bench (see src/aguirre.js).
