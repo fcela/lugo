@@ -33,5 +33,5 @@ export class Surf {
 // Units: metres covered by one UV unit in the geometry that uses each material.
 export function makeMaterials() {
   const D = { side: THREE.DoubleSide };
-  return { rubble: surface('rubble'), plaster: surface('plaster', { bump: .7 }), brick: surface('brick'), blank: surface('plain', { unit: 6, bump: .7 }), ashlar: surface('ashlar', { unit: 4, ...D }), wall: surface('wall', { unit: 5, bump: 1.5, ...D }), slate: surface('slate', { unit: 5, ...D }), clay: surface('clay', { unit: 5, ...D }), flat: surface('gravel', { unit: 8, tint: '#b9b6b0' }), ware: surface('plain', { unit: 6, tint: '#c9c9c5' }), sand: surface('gravel', { unit: 6, ...D }) };
+  return { rubble: surface('rubble'), plaster: surface('plaster', { bump: .7 }), brick: surface('brick'), blank: surface('plain', { unit: 6, bump: .7 }), ashlar: surface('ashlar', { unit: 4, ...D }), wall: surface('wall', { unit: 5, bump: 1.5, ...D }), slate: surface('slate', { unit: 5, ...D }), clay: surface('clay', { unit: 5, ...D }), flat: surface('gravel', { unit: 8, tint: '#a6b2c8' }), ware: surface('plain', { unit: 6, tint: '#c9c9c5' }), sand: surface('gravel', { unit: 6, ...D }) };
 }

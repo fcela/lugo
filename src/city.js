@@ -6,6 +6,7 @@ import { tex, gain, size, mean, surface, models } from './assets.js';
 import { art, style } from './style.js';
 import { Facade, KIND } from './facade.js';
 import facadeText from '../data/facades.txt?raw';
+import roofText from '../data/roofs.txt?raw';
 import { lod, nearInstances } from './pool.js';
 import { draft, setDraft } from './draft.js';
 import { pavements } from './pavement.js';
@@ -69,11 +70,11 @@ function terrain(scene, w, d) {
   for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) { const k = j * T.nx + i; P.set([T.x0 + i * T.step, w.hs[k], T.z0 + j * T.step], k * 3); if (i < T.nx - 1 && j < T.nz - 1) I.push(k, k + T.nx, k + 1, k + 1, k + T.nx, k + T.nx + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
   const cover = new THREE.CanvasTexture(coverMap(d)); cover.flipY = false; cover.anisotropy = 8;
-  const B = d.bounds, mat = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .5 });
+  const B = d.bounds, D = d.terrain, mat = new THREE.MeshStandardMaterial({ roughness: .95, envMapIntensity: .5 }), aerial = new THREE.TextureLoader().load('aerial.webp'); aerial.colorSpace = THREE.SRGBColorSpace; aerial.flipY = false; aerial.anisotropy = 8;
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { cover: { value: cover }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
+    Object.assign(s.uniforms, { cover: { value: cover }, tO: { value: aerial }, wet, uArt: art }); for (const [k, n] of [['A', 'asphalt'], ['P', 'pave'], ['G', 'grass'], ['D', 'gravel']]) { s.uniforms['t' + k] = { value: tex[n].c }; s.uniforms['n' + k] = { value: tex[n].n }; s.uniforms['g' + k] = { value: gain[n] }; }
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = position.xz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vW; uniform sampler2D cover,tO,tA,tP,tG,tD,nA,nP,nG,nD; uniform vec3 gA,gP,gG,gD; uniform float wet; vec3 gN; float gRain;
       vec3 ts(sampler2D t, vec2 u, float b){ return uArt > 0.001 ? mix(texture2D(t, u).rgb, texture2D(t, u, b).rgb, uArt * .9) : texture2D(t, u).rgb; }
       float cellRnd(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       // Granite slabs half a metre deep and about a metre long, laid in rows with staggered joints, as in the streets of the old town.
@@ -86,6 +87,10 @@ function terrain(scene, w, d) {
         float kG = smoothstep(.5-e, .5+e, m.b) * (1. - smoothstep(.5, .8, max(m.r, m.g))), kS = smoothstep(.5, .7, min(m.g, m.b)), kC = smoothstep(.5, .7, min(m.r, m.b)), kP = smoothstep(.5-e, .5+e, m.g + m.r), kA = smoothstep(.5-e, .5+e, m.r);
         vec3 col = ts(tD, uD, 5.2) * gD; gN = texture2D(nD, uD).rgb;
         col = mix(col, mix(ts(tG, uG, 5.4), ts(tG, uG * .37 + .2, 5.0), .4) * gG * vec3(1., 1., .85) * (.6 + .8 * texture2D(tG, vW / 47.).g / ${mean.grass} * .5), kG); gN = mix(gN, texture2D(nG, uG).rgb, kG);
+        { // Where the map has no surface, the ground takes its colour from the aerial photo and its fine grain from the grass and gravel textures.
+          vec3 o = texture2D(tO, (vW - vec2(${D.x0}., ${D.z0}.)) / vec2(${(D.nx - 1) * D.step}., ${(D.nz - 1) * D.step}.)).rgb; float oL = dot(o, vec3(.3, .59, .11)), field = smoothstep(.0, .035, o.g - o.r) , none = 1. - smoothstep(.15, .5, max(m.r, max(m.g, m.b)));
+          o = max(vec3(0.), mix(vec3(oL), o, 1.3)) * vec3(.60, .55, .44); float fine = mix(ts(tD, uD, 5.2).g / ${mean.gravel}, ts(tG, uG, 5.4).g / ${mean.grass}, field); vec3 land = o * mix(1., fine, .7) / macro;
+          col = mix(col, land, none * (1. - uArt)); gN = mix(gN, texture2D(nG, uG).rgb, none * field); col = mix(col, land * vec3(.95, 1.05, .8), kG * field * .45 * (1. - uArt)); }
         vec2 sl; vec3 stone = slabs(vW, ts(tA, vW / 1.3, 5.5) / ${mean.asphalt}, sl);
         stone = mix(stone, ts(tP, uP, 4.4) * gP * vec3(.80, .82, .85), kS); // small setts
         col = mix(col, stone, kP); gN = mix(gN, vec3(sl * .5 + .5, .78), kP);
@@ -101,6 +106,8 @@ function terrain(scene, w, d) {
 }
 
 // data/facades.txt describes real buildings: wall letter, then one string of openings per floor, ground floor first (see README).
+// data/roofs.txt: roof colours measured on the national aerial photo by scripts/build-roofs.py. `tint` is relative to the city's median slate, `flat` is the colour itself.
+const ROOFS = roofText.trim().split(/\s+/).map(t => { if (t[0] === '-') return null; const c = lin('#' + t.slice(1)); return { clay: t[0] === 'c', flat: c.map(v => v * 1.1), tint: c.map((v, i) => Math.max(.5, Math.min(1.6, (v / [.413, .456, .462][i]) ** .85))) }; });
 export const WALLS = { G: ['ashlar', '#ffffff'], R: ['rubble', '#ffffff'], w: ['plaster', '#f4f1ea'], c: ['plaster', '#eadcbc'], y: ['plaster', '#dfc78f'], o: ['plaster', '#cda078'], r: ['plaster', '#a4675a'], p: ['plaster', '#dcae9c'], g: ['plaster', '#a9c2a8'], b: ['plaster', '#9db4c6'], s: ['plaster', '#b9b9b6'], e: ['plaster', '#6f9276'], k: ['plaster', '#8a6a50'], m: ['plaster', '#d8a349'], d: ['plaster', '#56677a'], n: ['plaster', '#d3c3a4'], B: ['brick', '#ffffff'], T: ['brick', '#e8c9a0'], W: ['ware', '#ffffff'], S: ['slate', '#ffffff'], P: ['wall', '#ffffff'], D: ['ware', '#6b7076'] };
 const CODE = { w: 'win', b: 'door', g: 'gal', k: 'wgal', G: 'strip', a: 'arch', W: 'pwin', B: 'pbal', m: 'mwin', M: 'mbal', s: 'shop', v: 'shop', d: 'hdoor', r: 'garage', l: 'grille', A: 'arc' }, SILL = { win: .62, door: .16, gal: 0, wgal: 0, strip: .72, arch: .22, pwin: .95, pbal: .12, mwin: .92, mbal: .1 };
 export function parseFacades(t) { const m = new Map(); for (const l of t.split('\n')) { const p = l.replace(/#.*/, '').trim().split(/\s+/), h = p.find(q => q[0] === '@'), on = p.find(q => q[0] === '^'); if (p.length >= 3) m.set(+p[0], { wall: p[1][0], base: p[1][1], h: h ? +h.slice(1) : 0, on: on?.slice(1), guess: p.includes('?'), rows: p.slice(2).filter(q => q !== h && q !== on && q !== '?') }); } return m; }
@@ -169,7 +176,7 @@ function buildings(bt, w, d, fc, specs) {
     if (b.roof && b.k === 'h' && b.h > 5) { const V = b.roof.v, ks = []; for (let i = 0; i < V.length; i += 3) if (V[i + 2] > 1.2) ks.push(i); if (ks.length && R() < .75) { const k = pick(ks), x = V[k] + .3, z = V[k + 1] + .3, y = top + V[k + 2] * .4, r = [x - .35, z - .3, x + .35, z - .3, x + .35, z + .3, x - .35, z + .3]; for (let i = 0; i < 8; i += 2) bt.wall('blank', r[i], r[i + 1], r[(i + 2) % 8], r[(i + 3) % 8], y, y, y + 1.5, y + 1.5, 0, .1, 0, .2, [.85, .8, .74]); bt.cap('flat', [r], () => y + 1.5, [.4, .38, .36]); } }
     if (b.bare?.open) continue; // its roof is modelled in landmarks.js
     if (b.roof) {
-      const V = b.roof.v, rm = !old && r > .6 ? 'clay' : 'slate', sl = b.k === 'c' ? .75 : Math.min(.52, 4.7 / V.reduce((a, v, i) => i % 3 === 2 && v > a ? v : a, 1)), col = [1, 1, 1].map(() => .86 + r * .28), at = k => [V[k * 3], top + V[k * 3 + 2] * sl, V[k * 3 + 1]];
+      const V = b.roof.v, seen = ROOFS[index], rm = seen?.clay ? 'clay' : 'slate', sl = b.k === 'c' ? .75 : Math.min(.52, 4.7 / V.reduce((a, v, i) => i % 3 === 2 && v > a ? v : a, 1)), col = seen && !seen.clay ? seen.tint : [1, 1, 1].map(() => .86 + r * .28), at = k => [V[k * 3], top + V[k * 3 + 2] * sl, V[k * 3 + 1]];
       for (const f of b.roof.p) {
         let ei = 0; for (let i = 0; i < f.length; i++) if (V[f[i] * 3 + 2] === 0 && V[f[(i + 1) % f.length] * 3 + 2] === 0) ei = i;
         const E = at(f[ei]), F = at(f[(ei + 1) % f.length]), l = Math.hypot(F[0] - E[0], F[2] - E[2]) || 1, dx = (F[0] - E[0]) / l, dz = (F[2] - E[2]) / l;
@@ -177,7 +184,7 @@ function buildings(bt, w, d, fc, specs) {
         const bb = bt.get(rm, o[0], o[1]);
         for (const t of THREE.ShapeUtils.triangulateShape(pts.map(p => p.uv), [])) { let [p, q, s] = t.map(i => pts[i]); if ((q.q[0] - p.q[0]) * (s.q[2] - p.q[2]) - (q.q[2] - p.q[2]) * (s.q[0] - p.q[0]) > 0) [q, s] = [s, q]; bt.tri(bb, p.q, q.q, s.q, ...[p, q, s].map(k => [k.uv.x / 5, k.uv.y / 5]), col); }
       }
-    } else if (!b.cat) { const tone = b.k === 'c' ? [.7, .72, .76] : [[.36, .37, .4], [.5, .5, .5], [.62, .6, .56], [.42, .44, .45]][index % 4]; bt.cap(b.k === 'c' ? 'slate' : 'flat', b.r, () => top, tone); if ((b.k === 'w' || top - lo < 5) && b.h <= 9) flatRoof(bt, w, b, top, tone); if (b.h > 9) for (let i = 0; i < o.length; i += 2) { const q = (i + 2) % o.length; bt.wall('blank', o[i], o[i + 1], o[q], o[q + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); bt.wall('blank', o[q], o[q + 1], o[i], o[i + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); } }
+    } else if (!b.cat) { const tone = b.k === 'c' ? [.7, .72, .76] : ROOFS[index]?.flat || [[.36, .37, .4], [.5, .5, .5], [.62, .6, .56], [.42, .44, .45]][index % 4]; bt.cap(b.k === 'c' ? 'slate' : 'flat', b.r, () => top, tone); if ((b.k === 'w' || top - lo < 5) && b.h <= 9) flatRoof(bt, w, b, top, tone); if (b.h > 9) for (let i = 0; i < o.length; i += 2) { const q = (i + 2) % o.length; bt.wall('blank', o[i], o[i + 1], o[q], o[q + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); bt.wall('blank', o[q], o[q + 1], o[i], o[i + 1], top, top, top + .7, top + .7, 0, 1, 0, .1, tint); } }
     else bt.cap('slate', b.r, () => top, WHITE);
   }
   bt.est = fc.est = false;
