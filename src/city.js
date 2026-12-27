@@ -337,6 +337,7 @@ function street(scene, w, d, cover) {
       }
     }
   }
+  for (const u of [7, 12.6, 18.2]) { const x = 277.9 - .838 * u - .545 * 11.1, z = 285.4 + .546 * u - .838 * 11.1; cars.push([x, w.terrain(x, z), z, Math.atan2(-.838, .546), 'taxi', pickColour('taxi', 0)]); } // the taxi rank at the bus station
   // Turn arrows, nine metres before the end of the way they are mapped on. Local axes: u along the lane, v to the right.
   const shape = { s: [[[0, -.07], [2.4, -.07], [2.4, .07], [0, .07]], [[2.3, -.3], [3.6, 0], [3.6, 0], [2.3, .3]]], r: [[[0, -.07], [1.3, -.07], [1.3, .07], [0, .07]], [[1.2, -.07], [1.9, .45], [1.75, .6], [1.05, .07]], [[2.15, .28], [2.35, 1.05], [2.35, 1.05], [1.45, .85]]] }; shape.l = shape.r.map(p => p.map(([u, v]) => [u, -v]).reverse());
   for (const r of d.roads) if (r.t) for (const back of [0, 1]) { const lanes = r.t[back].split('|'); if (!/[lsr]/.test(r.t[back])) continue; const q = []; for (let i = 0; i < r.p.length; i += 2) q.push([r.p[i], r.p[i + 1]]); if (!back) q.reverse(); let left = 9, at = null; for (let i = 1; i < q.length && !at; i++) { const L = Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]); if (L > left) { const dx = (q[i - 1][0] - q[i][0]) / L, dz = (q[i - 1][1] - q[i][1]) / L; at = [q[i - 1][0] - dx * left, q[i - 1][1] - dz * left, dx, dz]; } left -= L; } if (!at) continue;

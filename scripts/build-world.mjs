@@ -126,7 +126,7 @@ parts.forEach(p => { const k = key(...centroid(p.o)); grid.has(k) ? grid.get(k).
 const buildings = []; let clipped = 0;
 // `own`: not drawn as a building (the 1837 fort lies inside the Roman wall, the chapel is modelled in landmarks.js). `bare`: plain walls in one colour up to a common
 // height above a reference point; landmarks.js adds the openings seen in photographs.
-const OWN = new Set([1313552868, 1065939267, 372599256, 1579874101, 309312730, 309312731, 309312734, 309312747, 309312771]), BARE = new Map([[372599251, { at: [-466.6, -32.9], h: 13, c: '#a9a69c' }], [372599337, { at: [-420.4, 2.1], h: 9.2, c: '#f3f1ea' }]]);
+const OWN = new Set([1313552868, 1065939267, 372599256, 1579874101, 309312730, 309312731, 309312734, 309312747, 309312771, 379376309, 379376313, 379376353, 379376369, 379376376, 1393344230]), BARE = new Map([[372599251, { at: [-466.6, -32.9], h: 13, c: '#a9a69c' }], [372599337, { at: [-420.4, 2.1], h: 9.2, c: '#f3f1ea' }]]);
 { // the police station is mapped in three parts under one roof
   const ps = [372599251, 372599250, 372599244].map(i => parts.find(p => p.id === i)); const u = pc.union(...ps.map(p => [p.o])); if (u.length !== 1) throw new Error('police station parts do not join'); ps[0].o = open(u[0][0]); OWN.add(ps[1].id).add(ps[2].id);
 }
