@@ -6,8 +6,9 @@ The MIT licence in `LICENSE` covers this project's own code. The items below kee
 | --- | --- | --- |
 | OpenStreetMap data, © OpenStreetMap contributors | `data/raw/osm*.json`, `public/world.json` | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). `world.json` is a derived database and is offered under the ODbL. |
 | PNOA aerial photo, CC BY 4.0 scne.es | `public/aerial.webp`, roof colours in `data/roofs.txt` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, resampled, shadows filled in; colours measured per building. |
+| [Panoramax](https://panoramax.xyz) street photographs, CC BY-SA 4.0 | `public/fronts` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Combined, straightened, cropped and retouched; authors and photograph ids in `public/fronts/LICENSE.md`. |
 | MDT05 elevation, CC BY 4.0 scne.es | `data/raw/dem.asc`, heights in `public/world.json` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped and resampled. |
-| Photographs used as reference, not included: [Panoramax](https://panoramax.fr) contributors (CC BY-SA 4.0) and [Wikimedia Commons](https://commons.wikimedia.org) contributors (various free licences) | descriptions in `data/facades.txt`, shapes in `src/landmarks.js` | Colours, floors and openings were read from the photographs. No photograph or part of one is distributed. |
+| Other photographs used as reference, not included: [Panoramax](https://panoramax.fr) contributors (CC BY-SA 4.0) and [Wikimedia Commons](https://commons.wikimedia.org) contributors (various free licences) | descriptions in `data/facades.txt`, shapes in `src/landmarks.js` | Colours, floors and openings were read from the photographs. No photograph or part of one is distributed. |
 | Poly Haven textures and skies | `public/tex/` | [CC0 1.0](https://polyhaven.com/license). Resized and repacked. |
 | Microsoft Rocketbox avatars and walk animations | `public/people/` | MIT, text below. Simplified and baked to vertex positions. |
 | ez-tree by Daniel Greenheck | `public/trees/` | MIT, text below. Generated models and leaf images. |

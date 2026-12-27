@@ -18,6 +18,7 @@ import { landmarks } from './landmarks.js';
 import { quality } from './quality.js';
 import { furniture } from './furniture.js';
 import { names } from './names.js';
+import { fronts, photographed } from './fronts.js';
 import { PASSAGE, longer, coverMap, isCar, kerb, HALF } from './world.js';
 const CH = 256;
 export class Batch { // merges faces per material and 256 m tile
@@ -141,6 +142,7 @@ function buildings(bt, w, d, fc, specs) {
     if (!b.bare) for (const ring of b.r) for (let i = 0; i < ring.length; i += 2) {
       const ax = ring[i], az = ring[i + 1], bx = ring[(i + 2) % ring.length], bz = ring[(i + 3) % ring.length], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
       const ya = w.terrain(ax, az) - .4, yb = w.terrain(bx, bz) - .4, mx = (ax + bx) / 2 + (bz - az) / L * .8, mz = (az + bz) / 2 - (bx - ax) / L * .8;
+      if (photographed(ax, az, bx, bz)) { const e = bt.est; bt.est = false; bt.wall('plaster', ax, az, bx, bz, ya, yb, top, top, 0, L, 0, top - ya, [.6, .57, .52], .8); bt.est = e; continue; }
       const party = w.building(mx, mz) || w.wallSolid(mx, mz) && top < w.wallTop(mx, mz) + 2.2; // next to the Roman wall, the storeys above it have windows
       if (plain) { const s = b.k === 'c' && said ? { ashlar: 4, wall: 3 }[style] || 1 : b.k === 'c' ? 4 : 6; bt.wall(style, ax, az, bx, bz, ya, yb, top, top, 0, L / s, 0, (top - ya) / s, tint, .6);
         if (b.k === 'w' && !party && L > 3.4) { const nx = (bz - az) / L, nz = -(bx - ax) / L, n = Math.max(1, Math.floor(L / 4.4)), door = R() * n | 0; for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = Math.max(...[-1.5, 0, 1.5].map(e => w.terrain(x + (bx - ax) / L * e, z + (bz - az) / L * e))); if ([-1.5, 0, 1.5].some(e => w.building(x + (bx - ax) / L * e + nx * .8, z + (bz - az) / L * e + nz * .8))) continue; if ((i - door) % 3 === 0 && top - y > 2.5) fc.add('garage', x, y, z, Math.atan2(nx, nz), R() * 97 | 0, Math.min(1, (top - .1 - y) / KIND.garage[3])); for (let q = y + 4; q < top - 2.4; q += 3.1) fc.add('strip', x, q, z, Math.atan2(nx, nz), i + (q | 0), 1); if ((i - door) % 3 && top - y > 2.9) fc.add('strip', x, Math.min(y + 1.2, top - 1.75), z, Math.atan2(nx, nz), i, .75); } } // garages and workshops: roller doors and wide windows
@@ -377,7 +379,7 @@ export async function buildCity(scene, w, d, step) {
   scene.add(draft.real); await step('Streets'); const cover = terrain(scene, w, d);
   await step('Stone and glass'); const mats = makeMaterials(), bt = new Batch(mats), fc = new Facade(scene, w);
   await step('Buildings'); buildings(bt, w, d, fc, parseFacades(facadeText)); passageLining(bt, w, d); fc.build(new THREE.MeshStandardMaterial({ map: tex.plain.c, color: '#b5afa3', roughness: .88 })); mats.facade = fc.mat; mats.facade.userData.lit = 1;
-  await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats);
+  await step('The Roman wall'); romanWall(bt, w, d); bt.build(scene); gates(scene, w, d, mats); landmarks(scene, w, d, mats); fronts(scene, w);
   await step('Trees'); const setArt = trees(scene, w, d, cover); const kerb = kerbs(scene, w, d, cover); const stats = street(scene, w, d, cover); dressing(scene, w, d, fc, stats.lampList, kerb); stats.furniture = furniture(scene, w, d); const label = names(scene, w, d, fc), glow = stats.night; stats.night = v => { glow(v); label.night(v); }; stats.named = label.shops; stats.plates = label.plates;
   const cd = pixels(cover);
   return { cover, mats, stats, lod, fc, setArt, draft, setDraft: on => setDraft(on, scene, bt, w), isGrass: (x, z) => { const k = w.px(x, z); return k >= 0 && cd[k + 2] > 200 && cd[k + 1] < 60 && cd[k] < 60; } };

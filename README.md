@@ -47,5 +47,5 @@ Every push to `main` builds the site and publishes it to GitHub Pages (`.github/
 
 ## Licences
 Code: MIT (see `LICENSE`). Map data © OpenStreetMap contributors, ODbL. `public/world.json` is derived from it and is offered under the ODbL.
-Elevation: MDT05, CC BY 4.0 scne.es. Aerial photo: PNOA, CC BY 4.0 scne.es; `public/aerial.webp` (shadows removed) and `data/roofs.txt` are derived from it. Surfaces and skies: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Trees: ez-tree (MIT). Library: three.js (MIT).
+Elevation: MDT05, CC BY 4.0 scne.es. Aerial photo: PNOA, CC BY 4.0 scne.es; `public/aerial.webp` (shadows removed) and `data/roofs.txt` are derived from it. Photographed building fronts: `public/fronts`, adapted from Panoramax photographs, CC BY-SA 4.0 ([authors and photographs](public/fronts/LICENSE.md)). Surfaces and skies: Poly Haven (CC0). People: Microsoft Rocketbox (MIT). Trees: ez-tree (MIT). Library: three.js (MIT).
 Full list and licence texts: `THIRD_PARTY_NOTICES.md`.
