@@ -1,6 +1,6 @@
 # id wall[base] ground upper...   Read from photographs; codes are explained in README.md
 # Praza Maior
-76 wG @18.5 wwwwwww bkbkbkb
+76 wG @18.5 wwwwwww gbbbbbg
 77 sG ss gg gg gg
 78 cG s BW BW mm
 87 GG sds www bbb GGG GGG
